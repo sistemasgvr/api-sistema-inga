@@ -28,6 +28,16 @@ export class TiposProductoLogic {
       'Tipo de producto no encontrado',
     );
   }
+  async eliminar(
+    id: number,
+    idUsuarioAuditoria: number,
+    idEmpresa?: number | null,
+  ) {
+    return mapSingleResult(
+      await this.model.eliminar(id, idUsuarioAuditoria, idEmpresa),
+      'Tipo de producto no encontrado',
+    );
+  }
   async crear(dto: CreateTipoProductoDto, idEmpresa?: number | null) {
     return mapSingleResult(
       await this.model.crear(dto, idEmpresa),

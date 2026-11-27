@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -49,6 +50,16 @@ export class TiposProductoController {
       { ...dto, idUsuarioAuditoria },
       idEmpresa,
     );
+  }
+
+  @Delete(':id')
+  @Permisos(PermisoBanderas.PRODUCTOS_ELIMINAR)
+  eliminar(
+    @Param('id', ParseIntPipe) id: number,
+    @UsuarioAuditoria() idUsuarioAuditoria: number,
+    @EmpresaSesion() idEmpresa: number | null,
+  ) {
+    return this.logic.eliminar(id, idUsuarioAuditoria, idEmpresa);
   }
 
   @Post()

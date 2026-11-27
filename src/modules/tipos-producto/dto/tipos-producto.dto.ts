@@ -39,6 +39,14 @@ export interface TipoProducto {
   requiere_receta: boolean;
   requiere_estacion: boolean;
   permite_stock_inicial: boolean;
+  /** Productos que usan el tipo, activos y dados de baja. */
+  total_productos?: number;
+  productos_activos?: number;
+}
+
+export interface TipoProductoEliminado {
+  id: number;
+  nombre: string;
 }
 
 export interface ImpactoTipoProducto {

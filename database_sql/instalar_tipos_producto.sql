@@ -6,6 +6,7 @@ BEGIN;
 \ir funciones/productos/tipos-producto/pro_crear_tipo_producto.sql
 \ir funciones/productos/tipos-producto/pro_actualizar_tipo_producto.sql
 \ir funciones/productos/tipos-producto/pro_impacto_tipo_producto.sql
+\ir funciones/productos/tipos-producto/pro_eliminar_tipo_producto.sql
 \ir funciones/productos/productos-recetas-insumos/pro_costo_unitario_insumo.sql
 \ir funciones/productos/productos/pro_obtener_producto.sql
 \ir funciones/productos/productos/pro_listar_productos.sql
