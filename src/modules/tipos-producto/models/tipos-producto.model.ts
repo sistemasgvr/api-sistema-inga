@@ -42,6 +42,17 @@ export class TiposProductoModel {
       ],
     );
   }
+  renombrar(
+    id: number,
+    nombre: string,
+    idUsuarioAuditoria: number,
+    idEmpresa?: number | null,
+  ) {
+    return this.db.callFunctionJson<AuthSingleResult<TipoProducto>>(
+      'pro_renombrar_tipo_producto',
+      [id, nombre, idUsuarioAuditoria ?? null, idEmpresa ?? null],
+    );
+  }
   eliminar(id: number, idUsuarioAuditoria: number, idEmpresa?: number | null) {
     return this.db.callFunctionJson<AuthSingleResult<TipoProductoEliminado>>(
       'pro_eliminar_tipo_producto',

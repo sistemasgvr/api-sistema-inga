@@ -6,6 +6,8 @@ DROP FUNCTION IF EXISTS rep_productos_vendidos(
     p_id_empresa BIGINT,
     p_id_sucursal BIGINT
 );
+--SIN SUBIR A PRODUCCION
+
 CREATE OR REPLACE FUNCTION rep_productos_vendidos(
     p_fecha_desde DATE,
     p_fecha_hasta DATE,
@@ -58,6 +60,6 @@ AS $function$
         FROM agrupado a
         JOIN pro_producto p ON p.id = a.id_producto
         LEFT JOIN pro_subcategoria s ON s.id = p.id_subcategoria
-        LEFT JOIN pro_categoria c ON c.id = s.id_categoria
+        LEFT JOIN pro_categoria c ON c.id = p.id_categoria
     ) x;
 $function$;

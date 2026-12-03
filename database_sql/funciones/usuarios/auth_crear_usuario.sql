@@ -16,6 +16,9 @@ DROP FUNCTION IF EXISTS auth_crear_usuario(
     p_sucursales JSON,
     p_id_sucursal_predeterminada BIGINT
 );
+
+--SIN SUBIR A PRODUCCION
+
 CREATE OR REPLACE FUNCTION auth_crear_usuario(
     p_username VARCHAR,
     p_id_trabajador BIGINT,
@@ -40,6 +43,11 @@ BEGIN
 
     IF EXISTS (SELECT 1 FROM auth_usuario_datos WHERE username = p_username) THEN
         RAISE EXCEPTION 'El nombre de usuario % ya se encuentra registrado.', p_username;
+    END IF;
+
+    -- El PIN sirve para ingresar sin correo: no puede repetirse entre usuarios.
+    IF p_pin_hash IS NOT NULL AND EXISTS (SELECT 1 FROM auth_usuario WHERE pin_hash = p_pin_hash) THEN
+        RAISE EXCEPTION 'El PIN ya se encuentra registrado por otro usuario. Elija otro PIN.';
     END IF;
 
     SELECT id_sucursal INTO v_sucursal_trabajador

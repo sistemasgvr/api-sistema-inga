@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { DatabaseService } from '../../../database/database.service';
+import { huellaPin } from '../../../common/helpers/pin.helper';
 import {
   AuthActivateResult,
   AuthDeleteResult,
@@ -138,7 +139,8 @@ export class UsuariosModel {
     return result.registros;
   }
 
-  static async hashPin(pin: string): Promise<string> {
-    return bcrypt.hash(pin, 10);
+  /** Huella única del PIN (ver huellaPin): permite el login solo con PIN. */
+  static hashPin(pin: string): string {
+    return huellaPin(pin);
   }
 }

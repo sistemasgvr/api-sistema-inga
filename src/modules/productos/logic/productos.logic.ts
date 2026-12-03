@@ -158,11 +158,19 @@ export class ProductosLogic {
     idUsuarioAuditoria?: number,
     idEmpresa?: number | null,
   ) {
-    const result = await this.productosModel.activar(
-      id,
-      idUsuarioAuditoria,
-      idEmpresa,
-    );
+    let result: Awaited<ReturnType<ProductosModel['activar']>>;
+    try {
+      result = await this.productosModel.activar(
+        id,
+        idUsuarioAuditoria,
+        idEmpresa,
+      );
+    } catch (error) {
+      // Tipo dado de baja con un homónimo activo: el SQL explica qué hacer.
+      if ((error as { code?: string }).code === 'P0001')
+        throw new BadRequestException((error as Error).message);
+      throw error;
+    }
     return mapActivateResult(
       result,
       `Producto con ID ${id} no encontrado o ya activo`,

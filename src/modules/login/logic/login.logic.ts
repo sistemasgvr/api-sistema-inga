@@ -8,9 +8,14 @@ import type { AuthenticatedUser } from '../../../common/interfaces/authenticated
 import { mapSingleResult } from '../../../common/helpers/auth-response.helper';
 import { LoginDto } from '../dto/login.dto';
 import { LoginModel } from '../models/login.model';
+import { huellaPin } from '../../../common/helpers/pin.helper';
+import { LimiteIntentos } from './limite-intentos';
 
 @Injectable()
 export class LoginLogic {
+  /** 5 PIN fallidos desde una IP la bloquean 5 minutos. */
+  private readonly limitePin = new LimiteIntentos(5, 5 * 60_000);
+
   constructor(
     private readonly loginModel: LoginModel,
     private readonly jwtService: JwtService,
@@ -18,21 +23,9 @@ export class LoginLogic {
   ) {}
 
   async login(dto: LoginDto) {
-    const result = await this.loginModel.obtenerUsuarioPorLogin(dto.email);
-    const usuario = result.registro;
-
-    if (!usuario) {
-      throw new UnauthorizedException('Credenciales inválidas');
-    }
-
-    const passwordValida = await bcrypt.compare(
-      dto.password,
-      usuario.password_hash,
-    );
-
-    if (!passwordValida) {
-      throw new UnauthorizedException('Credenciales inválidas');
-    }
+    const usuario = dto.pin
+      ? await this.validarPin(dto.pin, dto.ip ?? 'desconocida')
+      : await this.validarPassword(dto.email, dto.password);
 
     const token = await this.jwtService.signAsync(
       {
@@ -77,6 +70,34 @@ export class LoginLogic {
         permisos: permisosResult.permisos ?? [],
       },
     };
+  }
+
+  private async validarPassword(email?: string, password?: string) {
+    const usuario = email
+      ? (await this.loginModel.obtenerUsuarioPorLogin(email)).registro
+      : null;
+    const valida =
+      !!usuario &&
+      !!password &&
+      (await bcrypt.compare(password, usuario.password_hash));
+    if (!valida) throw new UnauthorizedException('Credenciales inválidas');
+    return usuario;
+  }
+
+  /**
+   * El PIN identifica por sí solo al usuario (es único). Con 4 a 6 dígitos y sin
+   * correo, cualquier PIN de cualquier usuario sirve: se limitan los fallos por IP.
+   */
+  private async validarPin(pin: string, ip: string) {
+    this.limitePin.verificar(ip);
+    const usuario = (await this.loginModel.obtenerUsuarioPorPin(huellaPin(pin)))
+      .registro;
+    if (!usuario) {
+      this.limitePin.registrarFallo(ip);
+      throw new UnauthorizedException('PIN incorrecto');
+    }
+    this.limitePin.limpiar(ip);
+    return usuario;
   }
 
   /** Usuario de la sesión con sus sucursales permitidas (para refrescar el front). */

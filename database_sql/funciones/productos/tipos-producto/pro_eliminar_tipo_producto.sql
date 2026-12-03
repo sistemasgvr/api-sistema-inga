@@ -1,6 +1,10 @@
--- Elimina un tipo de producto de la empresa solo si ningún producto lo usa
--- (ni activo ni dado de baja). Es un borrado físico: el nombre queda libre
--- para crear otro tipo, porque ux_pro_tipo_producto_nombre es único global.
+-- Elimina un tipo de producto de la empresa si ningún producto activo lo usa.
+-- Sin productos: borrado físico. Solo con productos dados de baja: baja lógica
+-- (estado 0), porque la FK de pro_producto impide borrarlo; el nombre queda libre.
+
+--SIN SUBIR A PRODUCCION
+
+
 DROP FUNCTION IF EXISTS pro_eliminar_tipo_producto(p_id BIGINT, p_usuario BIGINT, p_id_empresa BIGINT);
 CREATE OR REPLACE FUNCTION pro_eliminar_tipo_producto(
   p_id BIGINT, p_usuario BIGINT DEFAULT NULL, p_id_empresa BIGINT DEFAULT NULL
@@ -27,20 +31,28 @@ BEGIN
   FROM pro_producto
   WHERE tipo_producto = p_id;
 
-  IF v_activos + v_baja > 0 THEN
+  IF v_activos > 0 THEN
     RETURN json_build_object(
       'error',
-      'No se puede eliminar "' || v_tipo.nombre || '": '
-        || CASE
-             WHEN v_activos > 0 AND v_baja > 0 THEN v_activos || ' producto(s) activo(s) y ' || v_baja || ' dado(s) de baja lo usan.'
-             WHEN v_activos > 0 THEN v_activos || ' producto(s) lo usan.'
-             ELSE v_baja || ' producto(s) dado(s) de baja lo usan.'
-           END
-        || ' Cámbialos a otro tipo primero.',
+      'No se puede eliminar "' || v_tipo.nombre || '": ' || v_activos
+        || ' producto(s) activo(s) lo usan. Cámbialos a otro tipo o dalos de baja primero.',
       'registro', NULL
     );
   END IF;
 
+  -- Solo lo usan productos dados de baja: la FK impide borrarlo, se da de baja.
+  -- Su nombre queda libre (ux_pro_tipo_producto_nombre es solo para activos).
+  IF v_baja > 0 THEN
+    UPDATE pro_tipo_producto
+    SET estado = 0,
+        id_usuario_modificacion = p_usuario,
+        fecha_modificacion = CURRENT_TIMESTAMP
+    WHERE id = p_id;
+    RETURN json_build_object('registro', json_build_object(
+      'id', v_tipo.id, 'nombre', v_tipo.nombre, 'dado_de_baja', TRUE));
+  END IF;
+
   DELETE FROM pro_tipo_producto WHERE id = p_id;
-  RETURN json_build_object('registro', json_build_object('id', v_tipo.id, 'nombre', v_tipo.nombre));
+  RETURN json_build_object('registro', json_build_object(
+    'id', v_tipo.id, 'nombre', v_tipo.nombre, 'dado_de_baja', FALSE));
 END $$;

@@ -7,28 +7,47 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
+import { PIN_MENSAJE, PIN_REGEX } from '../../../common/helpers/pin.helper';
 
 export class LoginDto {
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'geraldine@gmail.com',
-    description: 'Correo electrónico del usuario',
+    description: 'Correo electrónico. Obligatorio si no se envía el PIN.',
   })
+  @ValidateIf((o: LoginDto) => !o.pin)
   @IsEmail({}, { message: 'El correo electrónico no es válido' })
   @IsNotEmpty()
   @MaxLength(150)
-  email!: string;
+  email?: string;
 
-  @ApiProperty({ example: '123456' })
+  @ApiPropertyOptional({
+    example: '123456',
+    description: 'Contraseña. Obligatoria si no se envía el PIN.',
+  })
+  @ValidateIf((o: LoginDto) => !o.pin)
   @IsString()
-  @IsNotEmpty()
-  password!: string;
+  @IsNotEmpty({ message: 'Ingresa la contraseña o el PIN' })
+  password?: string;
+
+  @ApiPropertyOptional({
+    example: '1234',
+    description:
+      'PIN del usuario (único). Basta por sí solo: si se envía, se ignoran correo y contraseña.',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(PIN_REGEX, { message: PIN_MENSAJE })
+  pin?: string;
 
   @ApiPropertyOptional({
     example: true,
-    description: 'Mantiene la sesión abierta por más tiempo (JWT_REMEMBER_EXPIRES_IN)',
+    description:
+      'Mantiene la sesión abierta por más tiempo (JWT_REMEMBER_EXPIRES_IN)',
   })
   @IsOptional()
   @IsBoolean()

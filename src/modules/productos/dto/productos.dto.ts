@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength, Min, Max } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength, Min, Max } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
 import { AuditoriaDto } from '../../../common/dto/auditoria.dto';
 import { FiltroPaginacionDto } from '../../../common/dto/filtro-paginacion.dto';
 import { CantidadMaxima, MontoMaximo } from '../../../common/decorators/limites.decorator';
@@ -32,6 +32,23 @@ export class FiltroProductosDto extends FiltroPaginacionDto {
   @Type(() => Number)
   @IsInt()
   id_categoria?: number;
+
+  @ApiPropertyOptional({
+    enum: ['asc', 'desc'],
+    description:
+      'Orden por nombre: asc (A-Z) o desc (Z-A). Sin valor: más recientes primero',
+  })
+  @IsOptional()
+  @IsIn(['asc', 'desc'])
+  orden?: 'asc' | 'desc';
+
+  @ApiPropertyOptional({
+    description: 'true: solo productos de categorías visibles en la carta del restaurante',
+  })
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  solo_carta?: boolean;
 }
 
 export class CreateProductoDto extends AuditoriaDto {
@@ -39,10 +56,19 @@ export class CreateProductoDto extends AuditoriaDto {
   @ApiPropertyOptional() @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) @CantidadMaxima() stock_minimo?: number;
   @ApiPropertyOptional() @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) @MontoMaximo() costo_inicial?: number;
 
-  @ApiProperty({ description: 'ID de la subcategoría', example: 1 })
+  @ApiProperty({ description: 'ID de la categoría', example: 1 })
   @IsInt()
   @IsNotEmpty()
-  id_subcategoria!: number;
+  id_categoria!: number;
+
+  @ApiPropertyOptional({
+    description: 'ID de la subcategoría (opcional; debe ser de la categoría)',
+    example: 1,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsInt()
+  id_subcategoria?: number | null;
 
   @ApiProperty({ description: 'ID de la unidad de medida', example: 1 })
   @IsInt()
@@ -110,10 +136,18 @@ export class CreateProductoDto extends AuditoriaDto {
 }
 
 export class UpdateProductoDto extends AuditoriaDto {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description:
+      'Con categoría se reemplaza la clasificación: id_subcategoria null deja el producto sin subcategoría',
+  })
   @IsOptional()
   @IsInt()
-  id_subcategoria?: number;
+  id_categoria?: number;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsInt()
+  id_subcategoria?: number | null;
 
   @ApiPropertyOptional()
   @IsOptional()

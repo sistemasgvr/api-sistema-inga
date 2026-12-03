@@ -3,6 +3,7 @@ DROP FUNCTION IF EXISTS pro_listar_insumos_procesados(VARCHAR);
 DROP FUNCTION IF EXISTS pro_listar_insumos_procesados(
     VARCHAR, BIGINT, BIGINT, BIGINT
 );
+--SIN SUBIR A PRODUCCION
 
 CREATE OR REPLACE FUNCTION pro_listar_insumos_procesados(
     p_busqueda VARCHAR DEFAULT '',
@@ -29,7 +30,7 @@ BEGIN
             p.precio_venta,
             p.tipo_producto,
             tp.nombre AS nombre_tipo_producto,
-            sc.id_categoria,
+            p.id_categoria,
             p.id_subcategoria,
             EXISTS (
                 SELECT 1 FROM pro_receta r
@@ -50,7 +51,7 @@ BEGIN
         WHERE p.estado = 1
           AND p.controla_stock
           AND (p_id_tipo_producto IS NULL OR p.tipo_producto = p_id_tipo_producto)
-          AND (p_id_categoria IS NULL OR sc.id_categoria = p_id_categoria)
+          AND (p_id_categoria IS NULL OR p.id_categoria = p_id_categoria)
           AND (p_id_subcategoria IS NULL OR p.id_subcategoria = p_id_subcategoria)
           AND (
               p_busqueda = ''

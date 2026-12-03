@@ -6,11 +6,13 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   MinLength,
   Min,
 } from 'class-validator';
 import { AuditoriaDto } from '../../../common/dto/auditoria.dto';
+import { PIN_MENSAJE, PIN_REGEX } from '../../../common/helpers/pin.helper';
 
 export class CreateUsuarioDto extends AuditoriaDto {
   @ApiProperty({ description: 'Trabajador titular de la cuenta' })
@@ -31,11 +33,13 @@ export class CreateUsuarioDto extends AuditoriaDto {
   @MaxLength(100)
   password!: string;
 
-  @ApiPropertyOptional({ example: '1234', minLength: 4, maxLength: 10 })
+  @ApiPropertyOptional({
+    example: '1234',
+    description: 'PIN de ingreso (4 a 6 dígitos), único entre usuarios',
+  })
   @IsOptional()
   @IsString()
-  @MinLength(4)
-  @MaxLength(10)
+  @Matches(PIN_REGEX, { message: PIN_MENSAJE })
   pin?: string;
 
   @ApiPropertyOptional({
@@ -82,11 +86,13 @@ export class UpdateUsuarioDto extends AuditoriaDto {
   @MaxLength(100)
   password?: string;
 
-  @ApiPropertyOptional({ minLength: 4, maxLength: 10 })
+  @ApiPropertyOptional({
+    example: '1234',
+    description: 'PIN de ingreso (4 a 6 dígitos), único entre usuarios',
+  })
   @IsOptional()
   @IsString()
-  @MinLength(4)
-  @MaxLength(10)
+  @Matches(PIN_REGEX, { message: PIN_MENSAJE })
   pin?: string;
 
   @ApiPropertyOptional({

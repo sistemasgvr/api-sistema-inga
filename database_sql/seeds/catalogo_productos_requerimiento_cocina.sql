@@ -66,11 +66,11 @@ WHERE LOWER(cat.nombre) IN ('procesados', 'abarrotes', 'verduras y frutas', 'car
 
 -- 3. Productos
 INSERT INTO pro_producto (
-    id_empresa, id_subcategoria, id_unidad_medida, id_almacen_stock, nombre, tipo_producto,
+    id_empresa, id_categoria, id_subcategoria, id_unidad_medida, id_almacen_stock, nombre, tipo_producto,
     precio_venta, afecto_igv, controla_stock, disponible_venta, estado,
     id_usuario_creacion, id_usuario_modificacion
 )
-SELECT p.id_empresa, sub.id, um.id, p.id_almacen, v.nombre, p.tipo_producto,
+SELECT p.id_empresa, sub.id_categoria, sub.id, um.id, p.id_almacen, v.nombre, p.tipo_producto,
        0, TRUE, TRUE, FALSE, 1, p.id_usuario, p.id_usuario
 FROM (VALUES
     (1, 'Procesados', 'MAZA DE CHOCLO', 'NIU'),

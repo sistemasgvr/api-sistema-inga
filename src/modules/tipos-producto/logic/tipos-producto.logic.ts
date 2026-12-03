@@ -28,6 +28,17 @@ export class TiposProductoLogic {
       'Tipo de producto no encontrado',
     );
   }
+  async renombrar(
+    id: number,
+    nombre: string,
+    idUsuarioAuditoria: number,
+    idEmpresa?: number | null,
+  ) {
+    return mapSingleResult(
+      await this.model.renombrar(id, nombre, idUsuarioAuditoria, idEmpresa),
+      'Tipo de producto no encontrado',
+    );
+  }
   async eliminar(
     id: number,
     idUsuarioAuditoria: number,

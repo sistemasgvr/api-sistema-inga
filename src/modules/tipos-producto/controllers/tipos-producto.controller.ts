@@ -15,6 +15,7 @@ import { UsuarioAuditoria } from '../../../common/decorators/usuario-auditoria.d
 import { EmpresaSesion } from '../../../common/decorators/sesion-empresa.decorator';
 import {
   CreateTipoProductoDto,
+  RenombrarTipoProductoDto,
   UpdatePermisosTipoProductoDto,
 } from '../dto/tipos-producto.dto';
 import { TiposProductoLogic } from '../logic/tipos-producto.logic';
@@ -50,6 +51,17 @@ export class TiposProductoController {
       { ...dto, idUsuarioAuditoria },
       idEmpresa,
     );
+  }
+
+  @Patch(':id/nombre')
+  @Permisos(PermisoBanderas.PRODUCTOS_EDITAR)
+  renombrar(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: RenombrarTipoProductoDto,
+    @UsuarioAuditoria() idUsuarioAuditoria: number,
+    @EmpresaSesion() idEmpresa: number | null,
+  ) {
+    return this.logic.renombrar(id, dto.nombre, idUsuarioAuditoria, idEmpresa);
   }
 
   @Delete(':id')

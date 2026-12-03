@@ -231,6 +231,12 @@ CREATE TABLE IF NOT EXISTS auth_usuario (
     CONSTRAINT uq_auth_usuario_username UNIQUE (username),
     CONSTRAINT ck_auth_usuario_estado CHECK (estado IN (0, 1))
 );
+--SIN SUBIR A PRODUCCION
+
+-- El PIN identifica al usuario en el login: su huella (HMAC) es única.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_auth_usuario_pin_hash
+    ON auth_usuario (pin_hash)
+    WHERE pin_hash IS NOT NULL;
 
 -- Auditoría: FK a auth_usuario (tablas creadas antes por dependencia circular con sucursal).
 DO $mig$ BEGIN
@@ -662,12 +668,20 @@ CREATE TABLE IF NOT EXISTS pro_tipo_producto (
     fecha_creacion          TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
     fecha_modificacion      TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-CREATE UNIQUE INDEX IF NOT EXISTS ux_pro_tipo_producto_nombre ON pro_tipo_producto (lower(trim(nombre)));
+
+--SIN SUBIR A PRODUCCION
+
+-- Único solo entre tipos activos: un tipo dado de baja libera su nombre.
+CREATE UNIQUE INDEX IF NOT EXISTS ux_pro_tipo_producto_nombre ON pro_tipo_producto (lower(trim(nombre))) WHERE estado = 1;
 
 -- Utilidad: ítem único: crudo, procesado, plato, menú, trago, botella o adicional.
 CREATE TABLE IF NOT EXISTS pro_producto (
     id                      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    id_subcategoria         BIGINT       NOT NULL,
+    --SIN SUBIR A PRODUCCION
+
+    -- Categoría obligatoria; subcategoría opcional (de esa misma categoría).
+    id_categoria            BIGINT       NOT NULL,
+    id_subcategoria         BIGINT,
     id_unidad_medida        BIGINT       NOT NULL,
     id_estacion             BIGINT,
     id_almacen_stock        BIGINT,
@@ -686,6 +700,7 @@ CREATE TABLE IF NOT EXISTS pro_producto (
     id_usuario_modificacion BIGINT,
     fecha_creacion          TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
     fecha_modificacion      TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_producto_categoria FOREIGN KEY (id_categoria) REFERENCES pro_categoria (id),
     CONSTRAINT fk_producto_subcategoria FOREIGN KEY (id_subcategoria) REFERENCES pro_subcategoria (id),
     CONSTRAINT fk_producto_unidad FOREIGN KEY (id_unidad_medida) REFERENCES pro_unidad_medida (id),
     CONSTRAINT fk_producto_estacion FOREIGN KEY (id_estacion) REFERENCES gen_estacion (id),

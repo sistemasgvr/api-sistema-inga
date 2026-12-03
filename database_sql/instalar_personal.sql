@@ -27,6 +27,9 @@ BEGIN;
 \ir funciones/usuarios/auth_sucursales_usuario.sql
 \ir funciones/usuarios/auth_asignar_sucursales_usuario.sql
 \ir funciones/login/auth_obtener_usuario_por_login.sql
+-- Ingreso solo con PIN: huella única y búsqueda por PIN.
+\ir migraciones/20261203_login_pin.sql
+\ir funciones/login/auth_obtener_usuario_por_pin.sql
 \ir funciones/pedidos/ven_autorizar_anulacion.sql
 \ir funciones/pedidos/ven_listar_pedidos.sql
 -- ven_obtener_pedido informa los sub-platos preparados apartados de cada línea.

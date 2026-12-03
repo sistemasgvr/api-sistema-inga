@@ -1,4 +1,6 @@
 -- Producto y saldo inicial se confirman en la misma transacción.
+--SIN SUBIR A PRODUCCION
+
 DROP FUNCTION IF EXISTS public.pro_crear_producto_stock(p JSONB, p_usuario BIGINT);
 CREATE OR REPLACE FUNCTION public.pro_crear_producto_stock(p JSONB,p_usuario BIGINT) RETURNS JSON LANGUAGE plpgsql AS $$
 DECLARE r JSON; pr pro_producto%ROWTYPE; n NUMERIC:=COALESCE((p->>'stock_inicial')::NUMERIC,0);
@@ -11,7 +13,8 @@ BEGIN
   (p->>'nombre')::VARCHAR,(p->>'tipo_producto')::SMALLINT,(p->>'id_estacion')::BIGINT,(p->>'id_almacen_stock')::BIGINT,
   (p->>'descripcion')::VARCHAR,COALESCE((p->>'precio_venta')::NUMERIC,0),COALESCE((p->>'afecto_igv')::BOOLEAN,TRUE),
   COALESCE((p->>'controla_stock')::BOOLEAN,FALSE),COALESCE((p->>'disponible_venta')::BOOLEAN,TRUE),
-  (p->>'tiempo_prep_min')::INTEGER,(p->>'imagen_url')::VARCHAR,p_usuario,(p->>'id_empresa')::BIGINT);
+  (p->>'tiempo_prep_min')::INTEGER,(p->>'imagen_url')::VARCHAR,p_usuario,(p->>'id_empresa')::BIGINT,
+  (p->>'id_categoria')::BIGINT);
  IF r->>'error' IS NOT NULL THEN RETURN r; END IF;
  SELECT * INTO STRICT pr FROM pro_producto WHERE id=(r->'registro'->>'id')::BIGINT;
  IF (n>0 OR minimo>0 OR costo>0) AND (NOT pr.controla_stock OR pr.id_almacen_stock IS NULL) THEN RAISE EXCEPTION 'Configure control de stock y almacén'; END IF;

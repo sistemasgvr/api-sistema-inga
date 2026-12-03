@@ -25,6 +25,9 @@ DROP FUNCTION IF EXISTS auth_actualizar_usuario(
     p_sucursales JSON,
     p_id_sucursal_predeterminada BIGINT
 );
+
+--SIN SUBIR A PRODUCCION
+
 CREATE OR REPLACE FUNCTION auth_actualizar_usuario(
     p_id BIGINT,
     p_username VARCHAR DEFAULT NULL,
@@ -56,6 +59,11 @@ BEGIN
 
     IF p_username IS NOT NULL AND EXISTS (SELECT 1 FROM auth_usuario_datos WHERE username = p_username AND id <> p_id) THEN
         RAISE EXCEPTION 'El nombre de usuario % ya pertenece a otro registro.', p_username;
+    END IF;
+
+    -- El PIN sirve para ingresar sin correo: no puede repetirse entre usuarios.
+    IF p_pin_hash IS NOT NULL AND EXISTS (SELECT 1 FROM auth_usuario WHERE pin_hash = p_pin_hash AND id <> p_id) THEN
+        RAISE EXCEPTION 'El PIN ya se encuentra registrado por otro usuario. Elija otro PIN.';
     END IF;
 
 

@@ -32,6 +32,17 @@ export class UpdatePermisosTipoProductoDto extends OmitType(
   ['nombre'] as const,
 ) {}
 
+export class RenombrarTipoProductoDto extends AuditoriaDto {
+  @ApiProperty()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(150)
+  nombre!: string;
+}
+
 export interface TipoProducto {
   id: number;
   nombre: string;
@@ -47,6 +58,8 @@ export interface TipoProducto {
 export interface TipoProductoEliminado {
   id: number;
   nombre: string;
+  /** true: lo usaban productos dados de baja y quedó inactivo en vez de borrarse. */
+  dado_de_baja?: boolean;
 }
 
 export interface ImpactoTipoProducto {

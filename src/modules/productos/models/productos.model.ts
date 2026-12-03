@@ -33,6 +33,8 @@ export class ProductosModel {
       filtros.id_categoria ?? null,
       this.resolveEstadoFiltro(filtros.estado),
       idEmpresa ?? null,
+      filtros.orden ?? null,
+      filtros.solo_carta ?? false,
     ]);
   }
 
@@ -78,6 +80,7 @@ export class ProductosModel {
         dto.imagen_url ?? null,
         dto.idUsuarioAuditoria ?? null,
         idEmpresa ?? null,
+        dto.id_categoria ?? null,
       ],
     );
   }

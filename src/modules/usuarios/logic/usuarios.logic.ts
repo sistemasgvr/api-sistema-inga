@@ -48,7 +48,7 @@ export class UsuariosLogic {
   async crear(dto: CreateUsuarioDto) {
     try {
       const passwordHash = await UsuariosModel.hashPassword(dto.password);
-      const pinHash = dto.pin ? await UsuariosModel.hashPin(dto.pin) : null;
+      const pinHash = dto.pin ? UsuariosModel.hashPin(dto.pin) : null;
 
       const result = await this.usuariosModel.crear(
         dto.username,
@@ -76,7 +76,7 @@ export class UsuariosLogic {
         ? await UsuariosModel.hashPassword(dto.password)
         : null;
 
-      const pinHash = dto.pin ? await UsuariosModel.hashPin(dto.pin) : null;
+      const pinHash = dto.pin ? UsuariosModel.hashPin(dto.pin) : null;
 
       const result = await this.usuariosModel.actualizar(
         id,
@@ -141,6 +141,16 @@ export class UsuariosLogic {
     }
 
     const rawMessage = error?.message || '';
+
+    // Dos altas simultáneas con el mismo PIN: la valida el índice único.
+    if (
+      error?.code === '23505' &&
+      rawMessage.includes('uq_auth_usuario_pin_hash')
+    ) {
+      throw new ConflictException(
+        'El PIN ya se encuentra registrado por otro usuario. Elija otro PIN.',
+      );
+    }
 
     if (error?.code === 'P0001' || rawMessage) {
       const cleanMessage = rawMessage.replace(/^error:\s*/i, '').trim();

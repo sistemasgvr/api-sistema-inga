@@ -10,30 +10,42 @@ export interface SucursalUsuario {
   es_predeterminada: boolean;
 }
 
+/** Usuario con sus claves, tal como lo devuelven las funciones de login. */
+export interface UsuarioLogin {
+  id: number;
+  username: string;
+  email: string;
+  password_hash: string;
+  pin_hash: string | null;
+  nombres: string;
+  apellidos: string;
+  telefono: string | null;
+  id_sucursal_default: number | null;
+  es_super_admin: boolean;
+  estado: number;
+  roles: { id: number; codigo: string; nombre: string }[];
+  id_empresa: number | null;
+  empresa: { id: number; ruc: string; razon_social: string } | null;
+  sucursales: SucursalUsuario[];
+}
+
 @Injectable()
 export class LoginModel {
   constructor(private readonly db: DatabaseService) {}
 
   obtenerUsuarioPorLogin(email: string) {
-    return this.db.callFunctionJson<
-      AuthSingleResult<{
-        id: number;
-        username: string;
-        email: string;
-        password_hash: string;
-        pin_hash: string | null;
-        nombres: string;
-        apellidos: string;
-        telefono: string | null;
-        id_sucursal_default: number | null;
-        es_super_admin: boolean;
-        estado: number;
-        roles: { id: number; codigo: string; nombre: string }[];
-        id_empresa: number | null;
-        empresa: { id: number; ruc: string; razon_social: string } | null;
-        sucursales: SucursalUsuario[];
-      }>
-    >('auth_obtener_usuario_por_login', [email]);
+    return this.db.callFunctionJson<AuthSingleResult<UsuarioLogin>>(
+      'auth_obtener_usuario_por_login',
+      [email],
+    );
+  }
+
+  /** Usuario activo dueño del PIN; recibe la huella (huellaPin), nunca el PIN. */
+  obtenerUsuarioPorPin(pinHash: string) {
+    return this.db.callFunctionJson<AuthSingleResult<UsuarioLogin>>(
+      'auth_obtener_usuario_por_pin',
+      [pinHash],
+    );
   }
 
   crearSesion(

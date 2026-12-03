@@ -3,6 +3,8 @@ DROP FUNCTION IF EXISTS pro_eliminar_categoria(
     p_id_usuario_auditoria BIGINT,
     p_id_empresa BIGINT
 );
+--SIN SUBIR A PRODUCCION
+
 CREATE OR REPLACE FUNCTION pro_eliminar_categoria(
     p_id BIGINT,
     p_id_usuario_auditoria BIGINT DEFAULT NULL,
@@ -23,6 +25,19 @@ BEGIN
             'eliminado', FALSE,
             'id', p_id,
             'error', 'No se puede desactivar la categoría porque tiene subcategorías activas asociadas'
+        );
+    END IF;
+
+    -- Los productos sin subcategoría cuelgan directamente de la categoría.
+    IF EXISTS (
+        SELECT 1 FROM pro_producto
+        WHERE id_categoria = p_id AND estado = 1
+          AND (p_id_empresa IS NULL OR id_empresa = p_id_empresa)
+    ) THEN
+        RETURN json_build_object(
+            'eliminado', FALSE,
+            'id', p_id,
+            'error', 'No se puede desactivar la categoría porque tiene productos activos asociados'
         );
     END IF;
 

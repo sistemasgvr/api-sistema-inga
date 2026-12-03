@@ -1,4 +1,6 @@
 DROP FUNCTION IF EXISTS pro_obtener_producto(p_id BIGINT, p_id_empresa BIGINT);
+--SIN SUBIR A PRODUCCION
+
 CREATE OR REPLACE FUNCTION pro_obtener_producto(p_id BIGINT, p_id_empresa BIGINT DEFAULT NULL)
 RETURNS JSON
 LANGUAGE plpgsql
@@ -14,7 +16,7 @@ BEGIN
             p.id,
             p.id_subcategoria,
             sc.nombre AS nombre_subcategoria,
-            sc.id_categoria,
+            p.id_categoria,
             c.nombre AS nombre_categoria,
             p.id_unidad_medida,
             um.simbolo AS simbolo,
@@ -49,7 +51,7 @@ BEGIN
         FROM pro_producto p
         LEFT JOIN pro_tipo_producto tp ON tp.id = p.tipo_producto
         LEFT JOIN pro_subcategoria sc ON p.id_subcategoria = sc.id
-        LEFT JOIN pro_categoria c ON sc.id_categoria = c.id
+        LEFT JOIN pro_categoria c ON c.id = p.id_categoria
         LEFT JOIN pro_unidad_medida um ON p.id_unidad_medida = um.id
         LEFT JOIN gen_estacion e ON p.id_estacion = e.id
         LEFT JOIN gen_almacen a ON p.id_almacen_stock = a.id

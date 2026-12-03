@@ -16,6 +16,28 @@ DROP FUNCTION IF EXISTS pro_actualizar_producto(
     p_id_usuario_auditoria BIGINT,
     p_id_empresa BIGINT
 );
+
+--SIN SUBIR A PRODUCCION
+
+DROP FUNCTION IF EXISTS pro_actualizar_producto(
+    p_id BIGINT,
+    p_id_subcategoria BIGINT,
+    p_id_unidad_medida BIGINT,
+    p_id_estacion BIGINT,
+    p_id_almacen_stock BIGINT,
+    p_nombre VARCHAR,
+    p_descripcion TEXT,
+    p_tipo_producto SMALLINT,
+    p_precio_venta NUMERIC,
+    p_afecto_igv BOOLEAN,
+    p_controla_stock BOOLEAN,
+    p_disponible_venta BOOLEAN,
+    p_tiempo_prep_min INTEGER,
+    p_imagen_url VARCHAR,
+    p_id_usuario_auditoria BIGINT,
+    p_id_empresa BIGINT,
+    p_id_categoria BIGINT
+);
 CREATE OR REPLACE FUNCTION pro_actualizar_producto(
     p_id BIGINT,
     p_id_subcategoria BIGINT DEFAULT NULL,
@@ -32,7 +54,8 @@ CREATE OR REPLACE FUNCTION pro_actualizar_producto(
     p_tiempo_prep_min INTEGER DEFAULT NULL,
     p_imagen_url VARCHAR DEFAULT NULL,
     p_id_usuario_auditoria BIGINT DEFAULT NULL,
-    p_id_empresa BIGINT DEFAULT NULL
+    p_id_empresa BIGINT DEFAULT NULL,
+    p_id_categoria BIGINT DEFAULT NULL
 )
 RETURNS JSON
 LANGUAGE plpgsql
@@ -45,6 +68,8 @@ DECLARE
     v_producto pro_producto%ROWTYPE;
     v_estacion BIGINT;
     v_empresa BIGINT;
+    v_categoria BIGINT;
+    v_subcategoria BIGINT;
 BEGIN
     SET TIME ZONE 'America/Lima';
 
@@ -68,11 +93,35 @@ BEGIN
     v_nombre := NULLIF(TRIM(p_nombre), '');
 
 
-    IF p_id_subcategoria IS NOT NULL AND NOT EXISTS (
-        SELECT 1 FROM pro_subcategoria WHERE id = p_id_subcategoria AND estado = 1
+    -- Con p_id_categoria se reemplaza la clasificación completa: la subcategoría
+    -- enviada (puede ser NULL = sin subcategoría). Sin ella, se conserva lo anterior
+    -- salvo que llegue una subcategoría nueva, de la que se toma la categoría.
+    v_categoria := v_producto.id_categoria;
+    v_subcategoria := v_producto.id_subcategoria;
+    IF p_id_categoria IS NOT NULL THEN
+        v_categoria := p_id_categoria;
+        v_subcategoria := p_id_subcategoria;
+    ELSIF p_id_subcategoria IS NOT NULL THEN
+        v_subcategoria := p_id_subcategoria;
+        SELECT id_categoria INTO v_categoria FROM pro_subcategoria WHERE id = p_id_subcategoria;
+    END IF;
+
+    IF v_subcategoria IS DISTINCT FROM v_producto.id_subcategoria AND v_subcategoria IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM pro_subcategoria WHERE id = v_subcategoria AND estado = 1
           AND (v_empresa IS NULL OR id_empresa = v_empresa)
     ) THEN
         RETURN json_build_object('error', 'La subcategoría indicada no existe o está inactiva', 'registro', NULL);
+    END IF;
+    IF v_subcategoria IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM pro_subcategoria WHERE id = v_subcategoria AND id_categoria = v_categoria
+    ) THEN
+        RETURN json_build_object('error', 'La subcategoría no pertenece a la categoría indicada', 'registro', NULL);
+    END IF;
+    IF v_categoria IS DISTINCT FROM v_producto.id_categoria AND NOT EXISTS (
+        SELECT 1 FROM pro_categoria WHERE id = v_categoria AND estado = 1
+          AND (v_empresa IS NULL OR id_empresa = v_empresa)
+    ) THEN
+        RETURN json_build_object('error', 'La categoría indicada no existe o está inactiva', 'registro', NULL);
     END IF;
 
     IF p_id_unidad_medida IS NOT NULL AND NOT EXISTS (
@@ -103,7 +152,8 @@ BEGIN
 
     UPDATE pro_producto
     SET
-        id_subcategoria = COALESCE(p_id_subcategoria, id_subcategoria),
+        id_categoria = v_categoria,
+        id_subcategoria = v_subcategoria,
         id_unidad_medida = COALESCE(p_id_unidad_medida, id_unidad_medida),
         id_estacion = v_estacion,
         id_almacen_stock = CASE WHEN v_controla_stock THEN v_id_almacen ELSE NULL END,
