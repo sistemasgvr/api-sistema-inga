@@ -13,7 +13,8 @@ INSERT INTO public.auth_permiso (codigo, nombre, descripcion, modulo, estado) VA
 ('turnos.abrir',       'Abrir turno',                'Permite abrir un turno de caja con monto inicial', 'Turnos', 1),
 ('turnos.cerrar',      'Cerrar turno',               'Permite cerrar el turno declarando el efectivo contado', 'Turnos', 1),
 ('turnos.movimientos', 'Registrar movimientos',      'Permite registrar y anular ingresos y egresos de caja', 'Turnos', 1),
-('turnos.arqueo',      'Registrar arqueo',           'Permite guardar el conteo de billetes y monedas', 'Turnos', 1)
+('turnos.arqueo',      'Registrar arqueo',           'Permite guardar el conteo de billetes y monedas', 'Turnos', 1),
+('turnos.reabrir',     'Reabrir turno para corrección', 'Permite reabrir un turno cerrado para registrar compras olvidadas y volver a cerrarlo', 'Turnos', 1)
 
 ON CONFLICT (codigo) DO UPDATE
 SET
