@@ -42,6 +42,27 @@ BEGIN
       AND estado = 1;
 
     IF FOUND THEN
+        -- Si el turno del día se cerró (o nunca tuvo uno) y ya hay otro abierto en la
+        -- sucursal, el día pasa a ese turno. Las compras ya registradas conservan el
+        -- suyo en gdo_gasto_detalle.id_turno, así que el arqueo cerrado no cambia.
+        -- Solo el día en curso: un día pasado con su turno cerrado sigue cerrado.
+        IF p_id_turno IS NOT NULL AND v_fecha = CURRENT_DATE THEN
+            UPDATE gdo_gasto_dia d
+            SET id_turno = p_id_turno,
+                id_usuario_modificacion = COALESCE(p_id_usuario_auditoria, d.id_usuario_modificacion)
+            WHERE d.id = v_id
+              AND d.id_turno IS DISTINCT FROM p_id_turno
+              AND NOT EXISTS (
+                  SELECT 1 FROM caj_turno t
+                  WHERE t.id = d.id_turno AND t.estado = 1 AND t.estado_turno = 1
+              )
+              AND EXISTS (
+                  SELECT 1 FROM caj_turno t
+                  WHERE t.id = p_id_turno AND t.estado = 1 AND t.estado_turno = 1
+              )
+              AND caj_turno_de_sucursal(p_id_turno, d.id_sucursal);
+        END IF;
+
         RETURN gdo_obtener_dia(v_id);
     END IF;
 

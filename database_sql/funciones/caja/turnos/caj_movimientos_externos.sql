@@ -64,7 +64,8 @@ AS $function$
 
     UNION ALL
     -- Compras del día pagadas al contado (forma_pago 1 efectivo, 2 Yape: mismos
-    -- códigos que MEDIO_PAGO). El turno lo lleva la cabecera del día.
+    -- códigos que MEDIO_PAGO). Cada línea guarda su turno: la cabecera del día
+    -- puede pasar a otro turno si el suyo se cerró.
     SELECT 'COMPRA_DIA', 'Compra del día', det.id, 2::SMALLINT, det.forma_pago, det.subtotal,
            ('Compra: ' || COALESCE(i.nombre, pr.nombre))::VARCHAR,
            TRIM(COALESCE(u.nombres, '') || ' ' || COALESCE(u.apellidos, ''))::VARCHAR,
@@ -74,6 +75,6 @@ AS $function$
     LEFT JOIN gdo_insumo i ON i.id = det.id_insumo
     LEFT JOIN pro_producto pr ON pr.id = det.id_producto
     LEFT JOIN auth_usuario_datos u ON u.id = det.id_usuario_creacion
-    WHERE d.id_turno = p_id_turno AND d.estado = 1 AND det.estado = 1
+    WHERE det.id_turno = p_id_turno AND d.estado = 1 AND det.estado = 1
       AND det.forma_pago IN (1, 2);
 $function$;

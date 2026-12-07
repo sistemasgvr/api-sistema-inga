@@ -32,7 +32,8 @@ BEGIN
     SELECT det.id, det.id_gasto_dia, det.forma_pago, det.id_cxp_movimiento,
            det.id_alm_movimiento, det.id_producto, det.id_almacen,
            det.id_unidad_medida, det.cantidad, det.precio_unitario,
-           dia.id_turno
+           -- El turno del que salió el dinero; la cabecera pudo pasar a otro turno.
+           COALESCE(det.id_turno, dia.id_turno) AS id_turno
     INTO v_linea
     FROM gdo_gasto_detalle det
     INNER JOIN gdo_gasto_dia dia ON det.id_gasto_dia = dia.id

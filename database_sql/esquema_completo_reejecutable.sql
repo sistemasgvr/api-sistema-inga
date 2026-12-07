@@ -2029,6 +2029,7 @@ CREATE TABLE IF NOT EXISTS gdo_gasto_detalle (
     id_unidad_medida        BIGINT,
     id_proveedor            BIGINT,
     id_cxp_movimiento       BIGINT,
+    id_turno                BIGINT,
     cantidad                NUMERIC(14, 4) NOT NULL,
     precio_unitario         NUMERIC(12, 2) NOT NULL,
     subtotal                NUMERIC(12, 2) NOT NULL,
@@ -2054,6 +2055,7 @@ CREATE TABLE IF NOT EXISTS gdo_gasto_detalle (
     CONSTRAINT fk_gdo_detalle_unidad FOREIGN KEY (id_unidad_medida) REFERENCES pro_unidad_medida (id),
     CONSTRAINT fk_gdo_detalle_proveedor FOREIGN KEY (id_proveedor) REFERENCES cli_persona (id),
     CONSTRAINT fk_gdo_detalle_cxp FOREIGN KEY (id_cxp_movimiento) REFERENCES cxp_movimiento (id),
+    CONSTRAINT fk_gdo_detalle_turno FOREIGN KEY (id_turno) REFERENCES caj_turno (id),
     CONSTRAINT fk_gdo_detalle_usr_creacion FOREIGN KEY (id_usuario_creacion) REFERENCES auth_usuario (id) ON DELETE SET NULL,
     CONSTRAINT fk_gdo_detalle_usr_modificacion FOREIGN KEY (id_usuario_modificacion) REFERENCES auth_usuario (id) ON DELETE SET NULL
 );
@@ -2070,10 +2072,13 @@ COMMENT ON COLUMN gdo_gasto_detalle.id_proveedor IS
     'Obligatorio cuando forma_pago = 3: la deuda tiene que quedar a nombre de alguien.';
 COMMENT ON COLUMN gdo_gasto_detalle.id_cxp_movimiento IS
     'Cargo generado en CxP cuando la linea es a credito. Permite revertirlo si la linea se anula.';
+COMMENT ON COLUMN gdo_gasto_detalle.id_turno IS
+    'Turno de caja al que se imputa la compra al contado (efectivo o Yape). NULL en compras a credito.';
 COMMENT ON COLUMN gdo_gasto_detalle.id_unidad_medida IS
     'Se elige al momento de la compra, no viene del insumo: el mismo producto se compra en kg un dia y en paquete otro.';
 
 CREATE INDEX IF NOT EXISTS ix_gdo_detalle_dia ON gdo_gasto_detalle (id_gasto_dia, estado);
+CREATE INDEX IF NOT EXISTS ix_gdo_detalle_turno ON gdo_gasto_detalle (id_turno) WHERE id_turno IS NOT NULL;
 CREATE INDEX IF NOT EXISTS ix_gdo_gasto_dia_fecha ON gdo_gasto_dia (fecha_gasto DESC, estado);
 
 -- =============================================================================

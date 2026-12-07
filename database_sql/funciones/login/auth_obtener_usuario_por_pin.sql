@@ -1,5 +1,5 @@
 -- Usuario activo dueño del PIN (pin_hash = huella HMAC del PIN, única por usuario).
---SIN SUBIR A PRODUCCION
+-- SUBIDA A PRODUCCION: 2026-12-03
 DROP FUNCTION IF EXISTS auth_obtener_usuario_por_pin(p_pin_hash VARCHAR);
 CREATE OR REPLACE FUNCTION auth_obtener_usuario_por_pin(p_pin_hash VARCHAR)
 RETURNS JSON

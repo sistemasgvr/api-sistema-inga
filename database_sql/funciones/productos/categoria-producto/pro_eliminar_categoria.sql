@@ -3,7 +3,7 @@ DROP FUNCTION IF EXISTS pro_eliminar_categoria(
     p_id_usuario_auditoria BIGINT,
     p_id_empresa BIGINT
 );
---SIN SUBIR A PRODUCCION
+-- subida a produccion: 2026-12-03
 
 CREATE OR REPLACE FUNCTION pro_eliminar_categoria(
     p_id BIGINT,

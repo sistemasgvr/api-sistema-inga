@@ -24,6 +24,7 @@ DECLARE
     v_dia RECORD;
     v_subtotal NUMERIC(12,2);
     v_estado_turno SMALLINT;
+    v_id_turno BIGINT;
     v_id_cxp BIGINT;
     -- JSONB para usar -> y ->> sobre el resultado de cxp_registrar_cargo.
     v_cargo JSONB;
@@ -161,20 +162,40 @@ BEGIN
         END IF;
     END IF;
 
-    IF p_forma_pago = 1 THEN
-        IF v_dia.id_turno IS NULL THEN
-            RETURN json_build_object(
-                'error', 'Para registrar compras en efectivo, el día debe estar vinculado a un turno de caja abierto',
-                'registro', NULL
-            );
-        END IF;
-
+    -- Turno al que se imputa una compra al contado: el del día si sigue abierto. Si el
+    -- día de hoy quedó con un turno cerrado (o sin turno), el abierto de la sucursal,
+    -- y el día pasa a él. La línea guarda su turno: el arqueo ya cerrado no cambia.
+    IF p_forma_pago IN (1, 2) THEN
         SELECT estado_turno INTO v_estado_turno
         FROM caj_turno WHERE id = v_dia.id_turno AND estado = 1;
 
-        IF v_estado_turno = 2 THEN
+        IF v_estado_turno = 1 THEN
+            v_id_turno := v_dia.id_turno;
+        ELSIF v_dia.fecha_gasto = CURRENT_DATE THEN
+            SELECT t.id INTO v_id_turno
+            FROM caj_turno t
+            JOIN caj_caja c ON c.id = t.id_caja
+            WHERE t.estado = 1 AND t.estado_turno = 1 AND c.estado = 1
+              AND (v_dia.id_sucursal IS NULL OR c.id_sucursal = v_dia.id_sucursal)
+            ORDER BY (t.id_cajero = p_id_usuario_auditoria) DESC, t.id DESC
+            LIMIT 1;
+
+            IF v_id_turno IS NOT NULL THEN
+                UPDATE gdo_gasto_dia
+                SET id_turno = v_id_turno,
+                    id_usuario_modificacion = COALESCE(p_id_usuario_auditoria, id_usuario_modificacion)
+                WHERE id = p_id_gasto_dia;
+            END IF;
+        END IF;
+
+        IF p_forma_pago = 1 AND v_id_turno IS NULL THEN
             RETURN json_build_object(
-                'error', 'No se puede agregar: el turno de caja del día ya está cerrado',
+                'error', CASE
+                    WHEN v_estado_turno = 2 THEN
+                        'No se puede agregar: el turno de caja de ese día ya está cerrado'
+                    ELSE
+                        'Para registrar compras en efectivo debe haber un turno de caja abierto'
+                END,
                 'registro', NULL
             );
         END IF;
@@ -205,13 +226,13 @@ BEGIN
 
         INSERT INTO gdo_gasto_detalle (
             id_gasto_dia, id_insumo, id_producto, id_almacen, id_unidad_medida,
-            id_proveedor, id_cxp_movimiento,
+            id_proveedor, id_cxp_movimiento, id_turno,
             cantidad, precio_unitario, subtotal, forma_pago, observacion,
             id_usuario_creacion, id_usuario_modificacion
         )
         VALUES (
             p_id_gasto_dia, p_id_insumo, p_id_producto, v_id_almacen, v_id_unidad,
-            p_id_proveedor, v_id_cxp,
+            p_id_proveedor, v_id_cxp, v_id_turno,
             p_cantidad, p_precio_unitario, v_subtotal,
             COALESCE(p_forma_pago, 1),
             NULLIF(TRIM(p_observacion), ''),
