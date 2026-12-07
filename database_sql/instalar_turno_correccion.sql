@@ -10,6 +10,8 @@ BEGIN;
 \ir funciones/caja/turnos/caj_obtener_turno.sql
 \ir funciones/caja/turnos/caj_listar_turnos.sql
 \ir funciones/caja/turnos/caj_recalcular_cierre_turno.sql
+\ir funciones/caja/turnos/caj_cerrar_turno.sql
+\ir funciones/caja/arqueo/caj_guardar_arqueo.sql
 
 -- El estado 3 no acepta ventas, cobros, abonos, gastos, planilla ni movimientos.
 \ir funciones/caja/movimientos/caj_registrar_movimiento.sql

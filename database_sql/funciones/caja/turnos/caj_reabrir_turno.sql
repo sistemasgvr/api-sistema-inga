@@ -106,7 +106,7 @@ BEGIN
         estado_turno = 3, -- TURNO_ESTADO: 3 = EN_CORRECCION
         -- La columna admite 255 caracteres: si no entra todo, se conserva lo más reciente.
         observacion = right(TRIM(BOTH ' ' FROM
-            COALESCE(observacion || ' | ', '') || 'Reabierto: ' || v_motivo), 255),
+            COALESCE(NULLIF(TRIM(observacion), '') || ' | ', '') || 'Reabierto: ' || v_motivo), 255),
         id_usuario_modificacion = p_id_usuario_auditoria,
         fecha_modificacion = CURRENT_TIMESTAMP
     WHERE id = p_id;

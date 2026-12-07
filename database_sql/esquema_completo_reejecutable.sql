@@ -1134,6 +1134,61 @@ CREATE TABLE IF NOT EXISTS caj_arqueo_detalle (
     CONSTRAINT fk_caj_arqueo_detalle_usr_modificacion FOREIGN KEY (id_usuario_modificacion) REFERENCES auth_usuario (id) ON DELETE SET NULL
 );
 
+-- Reaperturas de turnos para corrección (TURNO_ESTADO 3): cierre anterior,
+-- motivo y, al recerrar, el cierre nuevo. Ver caj_reabrir_turno.
+CREATE TABLE IF NOT EXISTS caj_turno_reapertura (
+    id                              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id_turno                        BIGINT         NOT NULL,
+    motivo                          VARCHAR(255)   NOT NULL,
+    monto_cierre_sistema_anterior   NUMERIC(12, 2),
+    monto_cierre_declarado_anterior NUMERIC(12, 2),
+    monto_diferencia_anterior       NUMERIC(12, 2),
+    fecha_cierre_anterior           TIMESTAMPTZ,
+    id_usuario_reapertura           BIGINT,
+    fecha_reapertura                TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    monto_cierre_sistema_nuevo      NUMERIC(12, 2),
+    monto_cierre_declarado_nuevo    NUMERIC(12, 2),
+    monto_diferencia_nuevo          NUMERIC(12, 2),
+    fecha_recierre                  TIMESTAMPTZ,
+    id_usuario_recierre             BIGINT,
+    estado                          SMALLINT       NOT NULL DEFAULT 1,
+    id_usuario_creacion             BIGINT,
+    id_usuario_modificacion         BIGINT,
+    fecha_creacion                  TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fecha_modificacion              TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_caj_turno_reapertura_turno FOREIGN KEY (id_turno) REFERENCES caj_turno (id),
+    CONSTRAINT fk_caj_turno_reapertura_usr_reapertura FOREIGN KEY (id_usuario_reapertura) REFERENCES auth_usuario (id) ON DELETE SET NULL,
+    CONSTRAINT fk_caj_turno_reapertura_usr_recierre FOREIGN KEY (id_usuario_recierre) REFERENCES auth_usuario (id) ON DELETE SET NULL,
+    CONSTRAINT fk_caj_turno_reapertura_usr_creacion FOREIGN KEY (id_usuario_creacion) REFERENCES auth_usuario (id) ON DELETE SET NULL,
+    CONSTRAINT fk_caj_turno_reapertura_usr_modificacion FOREIGN KEY (id_usuario_modificacion) REFERENCES auth_usuario (id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS ix_caj_turno_reapertura_turno
+    ON caj_turno_reapertura (id_turno);
+-- Una sola reapertura sin recerrar por turno.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_caj_turno_reapertura_abierta
+    ON caj_turno_reapertura (id_turno)
+    WHERE fecha_recierre IS NULL AND estado = 1;
+
+-- Conteo por denominaciones que tenía el turno al reabrirse
+-- (caj_guardar_arqueo reemplaza el de caj_arqueo_detalle).
+CREATE TABLE IF NOT EXISTS caj_arqueo_detalle_reapertura (
+    id                      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id_reapertura           BIGINT         NOT NULL,
+    denominacion            NUMERIC(12, 2) NOT NULL,
+    cantidad                INTEGER        NOT NULL DEFAULT 0,
+    monto_subtotal          NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    estado                  SMALLINT       NOT NULL DEFAULT 1,
+    id_usuario_creacion     BIGINT,
+    id_usuario_modificacion BIGINT,
+    fecha_creacion          TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fecha_modificacion      TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_caj_arqueo_reapertura FOREIGN KEY (id_reapertura) REFERENCES caj_turno_reapertura (id),
+    CONSTRAINT fk_caj_arqueo_detalle_reapertura_usr_creacion FOREIGN KEY (id_usuario_creacion) REFERENCES auth_usuario (id) ON DELETE SET NULL,
+    CONSTRAINT fk_caj_arqueo_detalle_reapertura_usr_modificacion FOREIGN KEY (id_usuario_modificacion) REFERENCES auth_usuario (id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS ix_caj_arqueo_detalle_reapertura
+    ON caj_arqueo_detalle_reapertura (id_reapertura);
+
 -- Utilidad: ingresos/egresos de caja que no son una venta (gastos, retiros).
 CREATE TABLE IF NOT EXISTS caj_movimiento (
     id                      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -2908,6 +2963,7 @@ JOIN (
     ('SALIDA_DESTINO', 'BARRA', 'Barra', 2, 2),
     ('TURNO_ESTADO', 'ABIERTO', 'Abierto', 1, 1),
     ('TURNO_ESTADO', 'CERRADO', 'Cerrado', 2, 2),
+    ('TURNO_ESTADO', 'EN_CORRECCION', 'En corrección', 3, 3),
     ('CAJA_MOV_TIPO', 'INGRESO', 'Ingreso', 1, 1),
     ('CAJA_MOV_TIPO', 'EGRESO', 'Egreso', 2, 2),
     ('PROD_TIPO', 'COCINA', 'Producción cocina', 1, 1),

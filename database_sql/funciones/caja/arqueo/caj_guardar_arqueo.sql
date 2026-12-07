@@ -34,7 +34,9 @@ BEGIN
         RETURN json_build_object('error', 'El turno no existe o fue anulado', 'registro', NULL);
     END IF;
 
-    IF v_estado_turno = 2 THEN
+    -- Se cuenta en un turno abierto o en uno reabierto para corrección (3);
+    -- el de un turno cerrado ya quedó firmado.
+    IF v_estado_turno NOT IN (1, 3) THEN
         RETURN json_build_object(
             'error', 'No se puede modificar el arqueo de un turno cerrado',
             'registro', NULL
