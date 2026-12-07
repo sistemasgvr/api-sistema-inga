@@ -16,7 +16,7 @@ AS $function$
 DECLARE
     v_esperado NUMERIC(12,2);
 BEGIN
-    PERFORM 1 FROM caj_turno WHERE id = p_id AND estado = 1 AND estado_turno = 2 FOR UPDATE;
+    PERFORM 1 FROM caj_turno WHERE id = p_id AND estado = 1 AND estado_turno IN (2, 3) FOR UPDATE;
     IF NOT FOUND THEN
         RETURN;
     END IF;

@@ -62,7 +62,7 @@ BEGIN
     IF v_mov.id_turno IS NOT NULL THEN
         SELECT estado_turno INTO v_estado_turno FROM caj_turno WHERE id = v_mov.id_turno;
 
-        IF v_estado_turno = 2 THEN
+        IF v_estado_turno IN (2, 3) THEN -- 3 = en corrección: solo admite compras diarias y arqueo
             RETURN json_build_object(
                 'error', 'Este abono entró en un turno de caja que ya se cerró. Corrige con un ajuste para no descuadrar el arqueo.',
                 'registro', NULL

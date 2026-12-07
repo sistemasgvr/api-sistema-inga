@@ -66,7 +66,7 @@ BEGIN
         SELECT estado_turno INTO v_estado_turno
         FROM caj_turno WHERE id = v_actual.id_turno;
 
-        IF v_estado_turno = 2 THEN
+        IF v_estado_turno IN (2, 3) THEN -- 3 = en corrección: solo admite compras diarias y arqueo
             RETURN json_build_object(
                 'error', 'No se puede editar: el gasto fue en efectivo y su turno de caja ya está cerrado y arqueado. Anúlalo y registra uno nuevo.',
                 'registro', NULL

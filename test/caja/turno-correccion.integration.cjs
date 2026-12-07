@@ -16,6 +16,10 @@ const match = (v, re) => { assert.match(String(v), re); checks++; };
     // El fixture no trae el arqueo ni el resumen; instalo las versiones vigentes.
     await db.instalar('database_sql/funciones/caja/turnos/caj_resumen_turno.sql');
     await db.instalar('database_sql/funciones/caja/arqueo/caj_guardar_arqueo.sql');
+    for (const fn of ['caja/turnos/caj_abrir_turno', 'caja/turnos/caj_obtener_turno_abierto', 'caja/turnos/caj_obtener_turno_vigente',
+      'pedidos/ven_turno_vigente_pedido', 'notificaciones/not_crear']) {
+      await db.instalar(`database_sql/funciones/${fn}.sql`);
+    }
     // El instalador se puede volver a ejecutar.
     await db.instalar('database_sql/instalar_turno_correccion.sql');
     await db.instalar('database_sql/instalar_turno_correccion.sql');
@@ -76,6 +80,54 @@ const match = (v, re) => { assert.match(String(v), re); checks++; };
       WHERE l.codigo = 'TURNO_ESTADO' AND o.valor_entero = 3`)), [{ codigo: 'EN_CORRECCION', nombre: 'En corrección' }]);
     eq((await db.q(`SELECT r.codigo FROM auth_rol_permiso rp JOIN auth_rol r ON r.id = rp.id_rol
       JOIN auth_permiso p ON p.id = rp.id_permiso WHERE p.codigo = 'turnos.reabrir' AND rp.estado = 1`)).map((x) => x.codigo), ['ADMIN']);
+
+    /* --------------- Task 2: el estado 3 no acepta nada más --------------- */
+
+    // Hoy se abre un turno en la misma caja y con el mismo cajero que t:
+    // el turno en corrección no ocupa ni la caja ni al cajero.
+    const abierto = await db.call('caj_abrir_turno', [s.caja, s.usuario, 50, null, s.usuario, s.sucursal]);
+    eq(abierto.error ?? null, null);
+    const tHoy = Number(abierto.registro.id);
+    eq(abierto.registro.estado_turno, 1);
+
+    // Rechazos en estado 3: ventas, cobros, abonos, gastos, planilla y movimientos van al turno abierto.
+    await db.call('cxp_registrar_cargo', [s.proveedor, 80, null, null, null, 'Deuda previa', s.usuario, s.empresa]);
+    const gadCategoria = await db.insert('gad_categoria', { nombre: 'Servicios', id_empresa: s.empresa });
+    const [{ id: trabajador }] = await db.q("SELECT id FROM pla_trabajador WHERE nombres = 'Ana'");
+    const cuenta = async () => (await db.q(`SELECT
+      (SELECT count(*) FROM caj_movimiento)::int AS mov, (SELECT count(*) FROM cxp_movimiento)::int AS cxp,
+      (SELECT count(*) FROM gad_gasto)::int AS gad, (SELECT count(*) FROM pla_pago)::int AS pla`))[0];
+    const antes = await cuenta();
+    eq((await db.call('caj_registrar_movimiento', [t, 1, 10, 'Vuelto', null, s.usuario, s.sucursal])).error,
+      'No se pueden registrar movimientos en un turno cerrado');
+    eq((await db.call('cxp_registrar_abono', [s.proveedor, 10, 1, t, null, null, null, s.usuario, s.empresa])).error,
+      'No se puede registrar el abono: el turno de caja ya está cerrado');
+    eq((await db.call('gad_registrar_gasto', [gadCategoria, 'Luz', 10, null, 1, t, null, null, null, null, s.usuario, s.empresa])).error,
+      'No se puede registrar el gasto: el turno de caja ya está cerrado');
+    eq((await db.call('pla_registrar_pago', [trabajador, 10, null, 1, t, null, null, null, null, s.usuario, s.empresa])).error,
+      'No se puede registrar el pago: el turno de caja ya está cerrado');
+    eq(await cuenta(), antes);
+
+    // Las ventas y la caja vigente siguen en el turno abierto, aunque se pida el turno en corrección.
+    eq(Number(await db.call('ven_turno_vigente_pedido', [s.sucursal, t, s.usuario])), tHoy);
+    eq(Number((await db.call('caj_obtener_turno_vigente', [s.usuario, s.sucursal])).registro.id), tHoy);
+    eq(Number((await db.call('caj_obtener_turno_abierto', [s.usuario, s.sucursal])).registro.id), tHoy);
+
+    // Listado: contador propio y filtro por estado 3; cuántas veces se reabrió.
+    const lista = await db.call('caj_listar_turnos', [10, 0, null, null, null, null, null, s.sucursal]);
+    eq(lista.resumen.en_correccion, 1);
+    const soloCorreccion = await db.call('caj_listar_turnos', [10, 0, null, null, 3, null, null, s.sucursal]);
+    eq(soloCorreccion.registros.map((x) => [Number(x.id), x.estado_turno_nombre, x.cantidad_reaperturas]), [[t, 'En corrección', 1]]);
+    // Abiertos y en corrección van antes que los cerrados.
+    eq(lista.registros.map((x) => x.estado_turno).filter((e, i, arr) => arr.indexOf(e) === i), [1, 3, 2]);
+    eq((await db.call('caj_obtener_turno', [t, s.sucursal])).registro.cantidad_reaperturas, 1);
+    eq((await db.call('caj_obtener_turno', [tHoy, s.sucursal])).registro.cantidad_reaperturas, 0);
+
+    // Recordatorio diario del turno en corrección, una sola vez por día.
+    await db.call('not_generar_recordatorios');
+    await db.call('not_generar_recordatorios');
+    eq((await db.q("SELECT mensaje, ruta FROM notificaciones WHERE canal = 'caja' AND id_referencia = $1", [t])),
+      [{ mensaje: `Turno #${t} de Caja 1 sigue en corrección: ciérralo con su arqueo.`, ruta: `/caja/turnos?turno=${t}` }]);
 
     console.log(`turno en corrección: ${checks} comprobaciones`);
   } finally {

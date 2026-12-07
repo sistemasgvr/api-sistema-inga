@@ -61,7 +61,7 @@ RETURNS JSON LANGUAGE sql STABLE AS $$
         JOIN caj_turno t ON t.id = g.id_turno JOIN caj_caja cj ON cj.id = t.id_caja
         WHERE g.id_pedido = f.id AND g.estado = 1) AS cajas,
       EXISTS(SELECT 1 FROM ven_pago g JOIN caj_turno t ON t.id = g.id_turno
-        WHERE g.id_pedido = f.id AND g.estado = 1 AND t.estado_turno = 2) AS caja_cerrada
+        WHERE g.id_pedido = f.id AND g.estado = 1 AND t.estado_turno IN (2, 3)) AS caja_cerrada
     FROM filtrados f
     ORDER BY f.fecha_cierre DESC NULLS LAST, f.id DESC
     LIMIT COALESCE((p_f->>'limite')::INTEGER, 10) OFFSET COALESCE((p_f->>'offset')::INTEGER, 0)

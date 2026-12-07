@@ -34,7 +34,10 @@ BEGIN
             tu.estado_turno,
             lo.nombre AS estado_turno_nombre,
             tu.observacion,
-            tu.estado
+            tu.estado,
+            -- Veces que se reabrió para corrección (historial en caj_listar_reaperturas_turno).
+            (SELECT COUNT(*)::INT FROM caj_turno_reapertura r
+              WHERE r.id_turno = tu.id AND r.estado = 1) AS cantidad_reaperturas
         FROM caj_turno tu
         INNER JOIN caj_caja c ON tu.id_caja = c.id
         INNER JOIN gen_sucursal s ON c.id_sucursal = s.id

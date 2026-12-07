@@ -35,7 +35,7 @@ BEGIN
   VALUES(g.id_pedido, g.id_turno, g.id_comprobante, g.id_persona, g.id_convenio, p_medio, g.monto,
     CASE WHEN p_medio = 1 THEN g.monto END, p_usuario, p_usuario);
 
-  IF turno.estado_turno = 2 THEN
+  IF turno.estado_turno IN (2, 3) THEN -- cerrado o en corrección: su cierre ya se calculó
     PERFORM caj_recalcular_cierre_turno(turno.id,
       format('Corrección %s: S/ %s de %s a %s', pedido.codigo, g.monto,
         COALESCE(nombre_anterior, g.medio_pago::TEXT), nombre_nuevo),

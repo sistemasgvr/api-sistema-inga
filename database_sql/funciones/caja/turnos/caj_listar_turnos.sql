@@ -37,6 +37,7 @@ DECLARE
     v_cant_abiertos BIGINT;
     v_cant_cerrados BIGINT;
     v_descuadres BIGINT;
+    v_en_correccion BIGINT;
 BEGIN
     SET TIME ZONE 'America/Lima';
 
@@ -45,8 +46,10 @@ BEGIN
         COUNT(*) FILTER (WHERE t.estado_turno = 2),
         -- Turnos cerrados que no cuadraron. Es el número que el administrador
         -- mira primero cuando entra a revisar caja.
-        COUNT(*) FILTER (WHERE t.estado_turno = 2 AND COALESCE(t.monto_diferencia, 0) <> 0)
-    INTO v_cant_abiertos, v_cant_cerrados, v_descuadres
+        COUNT(*) FILTER (WHERE t.estado_turno = 2 AND COALESCE(t.monto_diferencia, 0) <> 0),
+        -- Reabiertos para corregir una compra olvidada: hay que volver a cerrarlos.
+        COUNT(*) FILTER (WHERE t.estado_turno = 3)
+    INTO v_cant_abiertos, v_cant_cerrados, v_descuadres, v_en_correccion
     FROM caj_turno t
     WHERE t.estado = 1
       AND caj_turno_de_sucursal(t.id, p_id_sucursal)
@@ -81,7 +84,9 @@ BEGIN
             tu.estado_turno,
             lo.nombre AS estado_turno_nombre,
             tu.observacion,
-            tu.estado
+            tu.estado,
+            (SELECT COUNT(*)::INT FROM caj_turno_reapertura r
+              WHERE r.id_turno = tu.id AND r.estado = 1) AS cantidad_reaperturas
         FROM caj_turno tu
         INNER JOIN caj_caja c ON tu.id_caja = c.id
         INNER JOIN auth_usuario_datos u ON tu.id_cajero = u.id
@@ -94,8 +99,9 @@ BEGIN
           AND (p_estado_turno IS NULL OR tu.estado_turno = p_estado_turno)
           AND (p_fecha_desde IS NULL OR tu.fecha_apertura >= p_fecha_desde)
           AND (p_fecha_hasta IS NULL OR tu.fecha_apertura < (p_fecha_hasta + 1))
-        -- Los abiertos primero, después por fecha más reciente.
-        ORDER BY tu.estado_turno ASC, tu.fecha_apertura DESC
+        -- Los abiertos primero, luego los que están en corrección (ambos piden
+        -- atención) y al final los cerrados; dentro de cada grupo, el más reciente.
+        ORDER BY CASE tu.estado_turno WHEN 1 THEN 0 WHEN 3 THEN 1 ELSE 2 END, tu.fecha_apertura DESC
         LIMIT p_limite
         OFFSET p_offset
     ) t;
@@ -106,7 +112,8 @@ BEGIN
         'resumen', json_build_object(
             'abiertos', v_cant_abiertos,
             'cerrados', v_cant_cerrados,
-            'con_descuadre', v_descuadres
+            'con_descuadre', v_descuadres,
+            'en_correccion', v_en_correccion
         )
     );
 END;

@@ -43,7 +43,7 @@ BEGIN
         SELECT estado_turno INTO v_estado_turno
         FROM caj_turno WHERE id = v_id_turno;
 
-        IF v_estado_turno = 2 THEN
+        IF v_estado_turno IN (2, 3) THEN -- 3 = en corrección: solo admite compras diarias y arqueo
             RETURN json_build_object(
                 'eliminado', FALSE,
                 'id', p_id,

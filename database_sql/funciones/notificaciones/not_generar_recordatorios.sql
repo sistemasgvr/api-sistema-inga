@@ -88,5 +88,28 @@ BEGIN
     IF v_res->>'id' IS NOT NULL THEN v_creados := v_creados + 1; END IF;
   END LOOP;
 
+  -- Caja: turnos reabiertos para corrección que todavía no se vuelven a cerrar.
+  FOR t IN
+    SELECT tu.id, c.nombre AS caja, c.id_sucursal
+    FROM caj_turno tu
+    JOIN caj_caja c ON c.id = tu.id_caja
+    WHERE tu.estado = 1 AND tu.estado_turno = 3
+  LOOP
+    v_res := not_crear(
+      'caja',
+      'Turno en corrección sin cerrar',
+      'Turno #' || t.id || ' de ' || t.caja || ' sigue en corrección: ciérralo con su arqueo.',
+      'warning',
+      '/caja/turnos?turno=' || t.id,
+      t.id, NULL,
+      'caj-turno-correccion:' || t.id || ':' || v_hoy,
+      NULL,
+      FALSE,
+      NULL,
+      t.id_sucursal
+    );
+    IF v_res->>'id' IS NOT NULL THEN v_creados := v_creados + 1; END IF;
+  END LOOP;
+
   RETURN json_build_object('creados', v_creados);
 END; $$;
