@@ -158,7 +158,8 @@ const match = (v, re) => { assert.match(String(v), re); checks++; };
       .filter((c) => c.preseleccionado).map((c) => c.id_turno), [tOtro]);
     eq((await db.call('gdo_turnos_candidatos', [ayer, s.sucursal, s.usuario])).registros, []);
     eq((await reg(sinComp({ forma_pago: 1 }), item, s.otroUsuario)).registro.id_turno, tOtro);
-    eq((await reg(sinComp({ forma_pago: 1, id_turno: tOtro }), item)).registro.id_turno, tOtro);
+    const cTurnoOtro = (await reg(sinComp({ forma_pago: 1, id_turno: tOtro }), item)).registro;
+    eq(cTurnoOtro.id_turno, tOtro);
 
     // Atomicidad: si la deuda falla al escribir, no queda compra, ni ítems, ni stock, ni movimiento.
     const antes = [await cuenta('gdo_gasto_dia'), await cuenta('gdo_gasto_detalle'), await cuenta('alm_movimiento'), await cuenta('cxp_movimiento'), await stock()];
@@ -170,6 +171,66 @@ const match = (v, re) => { assert.match(String(v), re); checks++; };
     eq(bad.registro, null);
     await db.q('DROP TRIGGER test_falla_cxp ON cxp_movimiento; DROP FUNCTION test_falla_cxp();');
     eq([await cuenta('gdo_gasto_dia'), await cuenta('gdo_gasto_detalle'), await cuenta('alm_movimiento'), await cuenta('cxp_movimiento'), await stock()], antes);
+
+    // ---------------- Anular ----------------
+    const anular = (id, motivo = 'error', sucursal = s.sucursal) => db.call('gdo_anular_compra', [id, motivo, s.usuario, sucursal]);
+    const saldo = async (p) => Number(await db.call('cxp_calcular_saldo_proveedor', [p]));
+    const motivos = async (idCompra) => (await db.q(
+      `SELECT o.codigo FROM alm_movimiento m JOIN gen_lista_opcion o ON o.id = m.id_motivo_movimiento
+       WHERE m.documento_tipo = 'gdo_gasto_dia' AND m.documento_id = $1 ORDER BY m.id`, [idCompra])).map((x) => x.codigo);
+
+    // Efectivo en turno abierto con producto: todo vuelve.
+    const stA = await stock();
+    const ca = (await reg(sinComp({ forma_pago: 1, observacion: 'compra a anular' }),
+      [{ id_producto: s.producto, cantidad: 4, importe: 14 }, { id_insumo: s.insumo, cantidad: 1, importe: 5 }])).registro;
+    eq(await stock(), stA + 4);
+    const an = await anular(ca.id, ' se duplicó ');
+    eq(an.error, null);
+    eq([an.registro.estado, an.registro.items.map((i) => i.estado), Number(an.registro.total)], [0, [0, 0], 19]);
+    eq(an.registro.observacion, 'compra a anular | ANULADA: se duplicó');
+    eq(await stock(), stA);
+    eq(await motivos(ca.id), ['COMPRA', 'ANULACION_COMPRA']);
+    // Sin motivo; ya anulada; de otra sucursal.
+    const cb = (await reg(sinComp(), item)).registro;
+    eq((await anular(cb.id, '  ')).registro.observacion, 'ANULADA: sin motivo indicado');
+    match((await anular(cb.id)).error, /no existe o ya fue anulada/);
+    match((await anular(otraSuc.registro.id)).error, /no existe o ya fue anulada/);
+
+    // Efectivo con su turno cerrado: bloqueado y nada cambia.
+    await cerrarTurno(db, tOtro, 0);
+    const bloq = await anular(cTurnoOtro.id);
+    match(bloq.error, /turno de caja ya está cerrado/);
+    match(bloq.error, /Reabre el turno en corrección/);
+    eq((await db.call('gdo_obtener_compra', [cTurnoOtro.id])).registro.estado, 1);
+
+    // Crédito: el cargo se revierte y el saldo vuelve.
+    const saldoOtro = await saldo(s.otroProveedor);
+    const cc = (await reg({ fecha_compra: hoy, tipo_comprobante: 3, forma_pago: 3, id_proveedor: s.otroProveedor }, item)).registro;
+    eq(await saldo(s.otroProveedor), saldoOtro + 5);
+    eq((await anular(cc.id)).error, null);
+    eq(await saldo(s.otroProveedor), saldoOtro);
+    eq((await db.q('SELECT estado FROM cxp_movimiento WHERE id = $1', [cc.id_cxp_movimiento]))[0].estado, 0);
+
+    // Anulación atómica: crédito con producto y un abono posterior del proveedor.
+    const cd = (await reg({ fecha_compra: hoy, tipo_comprobante: 3, forma_pago: 3, id_proveedor: s.otroProveedor },
+      [{ id_producto: s.producto, cantidad: 2, importe: 8 }])).registro;
+    await db.q(`INSERT INTO cxp_movimiento (id_persona, tipo_movimiento, monto, saldo_resultante, medio_pago, fecha_movimiento, anio, mes, semana)
+                VALUES ($1, 2, 3, $2, 2, $3::date, EXTRACT(YEAR FROM $3::date), EXTRACT(MONTH FROM $3::date), EXTRACT(WEEK FROM $3::date))`,
+    [s.otroProveedor, (await saldo(s.otroProveedor)) - 3, hoy]);
+    const antesD = [await stock(), await saldo(s.otroProveedor), await cuenta('alm_movimiento')];
+    const ed = await anular(cd.id);
+    match(ed.error, /último movimiento del proveedor/);
+    eq([await stock(), await saldo(s.otroProveedor), await cuenta('alm_movimiento')], antesD);
+    eq((await db.q('SELECT array_agg(estado ORDER BY id) e FROM gdo_gasto_detalle WHERE id_gasto_dia = $1', [cd.id]))[0].e, [1]);
+    eq((await db.call('gdo_obtener_compra', [cd.id])).registro.estado, 1);
+
+    // Stock ya consumido: no se puede anular.
+    const ce = (await reg(sinComp(), [{ id_producto: s.producto, cantidad: 2, importe: 8 }])).registro;
+    await db.q(`SELECT alm_aplicar('TEST-SAL-1', 'SALIDA', 'CONSUMO_COCINA', NULL, NULL, $1::jsonb, $2)`,
+      [JSON.stringify([{ id_producto: s.producto, id_almacen: s.almacen, id_unidad_medida: s.kg, cantidad: await stock(), signo: -1 }]), s.usuario]);
+    const ec = await anular(ce.id);
+    match(ec.error, /ya se usó/);
+    eq((await db.call('gdo_obtener_compra', [ce.id])).registro.estado, 1);
 
     console.log(`compras: ${checks} comprobaciones`);
   } finally {

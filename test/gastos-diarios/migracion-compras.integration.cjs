@@ -127,6 +127,18 @@ async function fotoManual(db, desde) {
       /ck_gdo_dia_comprobante/); checks++;
     eq((await db.q('SELECT count(*)::int n FROM gdo_migracion_compras_foto'))[0].n > 0, true);
 
+    // Anular una compra migrada con producto revierte con el documento de la línea vieja.
+    const stockPollo = async () => Number((await db.q('SELECT stock_actual FROM alm_producto_stock WHERE id_producto = $1', [s.producto]))[0].stock_actual);
+    eq(await stockPollo(), 25);
+    const anYape = await db.call('gdo_anular_compra', [cYape.id, 'prueba', s.usuario, s.sucursal]);
+    eq(anYape.error, null);
+    eq(await stockPollo(), 0);
+    eq((await db.q(`SELECT o.codigo, m.documento_tipo, m.documento_id::bigint id FROM alm_movimiento m
+         JOIN gen_lista_opcion o ON o.id = m.id_motivo_movimiento ORDER BY m.id`)).map((x) => [x.codigo, x.documento_tipo, Number(x.id)]),
+    [['COMPRA', 'gdo_gasto_detalle', lYape], ['ANULACION_COMPRA', 'gdo_gasto_detalle', lYape]]);
+    // Una compra migrada en efectivo con su turno cerrado sigue bloqueada.
+    assert.match((await db.call('gdo_anular_compra', [cEf.id, 'prueba', s.usuario, s.sucursal])).error, /cerrado/); checks++;
+
     console.log(`migracion-compras: ${checks} comprobaciones`);
   } finally {
     await db.cerrar();

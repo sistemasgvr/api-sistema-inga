@@ -9,5 +9,6 @@ BEGIN;
 \ir funciones/gastos-diarios/compras/gdo_recalcular_total_compra.sql
 \ir funciones/gastos-diarios/compras/gdo_obtener_compra.sql
 \ir funciones/gastos-diarios/compras/gdo_registrar_compra.sql
+\ir funciones/gastos-diarios/compras/gdo_anular_compra.sql
 \ir migraciones/20261207_gdo_compras_verificar.sql
 COMMIT;
