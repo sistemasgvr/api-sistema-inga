@@ -263,11 +263,10 @@ COMMIT;
 -- ---------------------------------------------------------------------------
 -- Funciones: Gastos diarios
 -- ---------------------------------------------------------------------------
-\ir ../funciones/gastos-diarios/gastos/gdo_agregar_linea.sql
-\ir ../funciones/gastos-diarios/gastos/gdo_anular_linea.sql
+-- gdo_agregar_linea, gdo_anular_linea y gdo_obtener_dia se retiraron con compras
+-- por comprobante (instalar_compras_diarias.sql).
 \ir ../funciones/gastos-diarios/gastos/gdo_listar_dias.sql
 \ir ../funciones/gastos-diarios/gastos/gdo_listar_productos_inventario.sql
-\ir ../funciones/gastos-diarios/gastos/gdo_obtener_dia.sql
 \ir ../funciones/gastos-diarios/insumos/gdo_obtener_insumo.sql
 
 -- ---------------------------------------------------------------------------

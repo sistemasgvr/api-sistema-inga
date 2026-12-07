@@ -1,4 +1,4 @@
--- Gastos diarios por ítem comprado.
+-- Gastos diarios por ítem comprado. La forma de pago sale de la compra (cabecera).
 DROP FUNCTION IF EXISTS rep_gastos_diarios_por_item(
     p_fecha_desde DATE,
     p_fecha_hasta DATE,
@@ -22,7 +22,7 @@ AS $function$
             COALESCE(gc.nombre, 'Compra a inventario') AS categoria,
             COUNT(*)::INT AS compras,
             SUM(d.subtotal)::FLOAT8 AS total,
-            COALESCE(SUM(d.subtotal) FILTER (WHERE d.forma_pago = 3), 0)::FLOAT8 AS credito
+            COALESCE(SUM(d.subtotal) FILTER (WHERE g.forma_pago = 3), 0)::FLOAT8 AS credito
         FROM gdo_gasto_detalle d
         JOIN gdo_gasto_dia g ON g.id = d.id_gasto_dia
         LEFT JOIN gdo_insumo i ON i.id = d.id_insumo

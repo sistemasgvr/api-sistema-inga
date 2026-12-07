@@ -232,6 +232,79 @@ const match = (v, re) => { assert.match(String(v), re); checks++; };
     match(ec.error, /ya se usó/);
     eq((await db.call('gdo_obtener_compra', [ce.id])).registro.estado, 1);
 
+    // ---------------- Lecturas, reportes y arqueo desde la cabecera ----------------
+    const { anteayer } = await fechasLima(db);
+    const externos = async (t) => (await db.q(
+      `SELECT id, tipo_movimiento, medio_pago, monto::text, motivo FROM caj_movimientos_externos($1) WHERE origen = 'COMPRA_DIA' ORDER BY id`, [t]))
+      .map((x) => [Number(x.id), x.tipo_movimiento, x.medio_pago, x.monto, x.motivo]);
+    const totalesTurno = async (t) => db.call('caj_calcular_totales_turno', [t]);
+
+    // Arqueo del turno de hoy: un egreso por compra al contado vigente; la anulada ya no sale.
+    const contadoHoy = await db.q(`SELECT id, forma_pago, total_general::text t FROM gdo_gasto_dia
+                                   WHERE id_turno = $1 AND estado = 1 ORDER BY id`, [tHoy]);
+    eq((await externos(tHoy)).map((x) => [x[0], x[2], x[3]]), contadoHoy.map((x) => [Number(x.id), x.forma_pago, x.t]));
+    eq((await externos(tHoy)).some((x) => x[0] === ca.id), false);
+    eq((await externos(tHoy)).find((x) => x[0] === r.registro.id), [r.registro.id, 2, 1, '139.50', 'Compra B001-123']);
+    eq(Number((await totalesTurno(tHoy)).pagos_efectivo),
+      contadoHoy.filter((x) => x.forma_pago === 1).reduce((a, x) => a + Number(x.t), 0));
+
+    // Día limpio (anteayer) en un turno abierto desde ese día.
+    const tAnte = await abrirTurno(db, { caja: s.otraCaja, cajero: s.otroUsuario, desde: anteayer, apertura: 200 });
+    const cA = (await reg({ fecha_compra: anteayer, tipo_comprobante: 1, serie: 'B001', numero: '777', forma_pago: 1, id_proveedor: s.proveedor },
+      [{ id_producto: s.producto, cantidad: 25, importe: 87.5 }, { id_insumo: s.insumo, cantidad: 1, importe: 52 }])).registro;
+    eq(cA.id_turno, tAnte);
+    const cB = (await reg({ fecha_compra: anteayer, tipo_comprobante: 2, serie: 'F001', numero: '55', forma_pago: 3, id_proveedor: s.proveedor },
+      [{ id_insumo: s.insumo, cantidad: 2, importe: 80 }])).registro;
+    const cC = (await reg({ fecha_compra: anteayer, tipo_comprobante: 3, forma_pago: 2 }, item)).registro;
+    eq(await externos(tAnte), [
+      [cA.id, 2, 1, '139.50', 'Compra B001-777 · Mercado Mayorista'],
+      [cC.id, 2, 2, '5.00', 'Compra sin comprobante'],
+    ]);
+    eq(Number((await totalesTurno(tAnte)).pagos_yape), 5);
+    eq((await anular(cC.id)).error, null);
+    eq((await externos(tAnte)).map((x) => x[0]), [cA.id]);
+    eq([Number((await totalesTurno(tAnte)).pagos_efectivo), Number((await totalesTurno(tAnte)).pagos_yape),
+      Number((await totalesTurno(tAnte)).efectivo_esperado)], [139.5, 0, 60.5]);
+
+    // gdo_listar_compras: vigentes, con ítems, más recientes primero, y totales del día.
+    const lc = (await db.call('gdo_listar_compras', [anteayer, s.sucursal, s.empresa])).registro;
+    eq(lc.fecha, anteayer);
+    eq(lc.compras.map((c) => c.id), [cB.id, cA.id]);
+    eq(lc.compras[1].items.length, 2);
+    eq(Object.fromEntries(Object.entries(lc.totales).map(([k, v]) => [k, Number(v)])),
+      { total_efectivo: 139.5, total_yape: 0, total_credito: 80, total_general: 219.5, cantidad_compras: 2 });
+    eq((await db.call('gdo_listar_compras', [anteayer, s.sucursal, s.otraEmpresa])).registro.compras, []);
+    eq((await db.call('gdo_listar_compras', [anteayer, s.otraSucursal, s.empresa])).registro.totales.cantidad_compras, 0);
+
+    // gdo_listar_dias: una fila por fecha.
+    const ld = await db.call('gdo_listar_dias', [10, 0, null, null, anteayer, anteayer, s.empresa, s.sucursal]);
+    eq(ld.total, 1);
+    eq(ld.registros.map((d) => [d.fecha_gasto, Number(d.total_efectivo), Number(d.total_yape), Number(d.total_credito), Number(d.total_general), d.cantidad_compras]),
+      [[anteayer, 139.5, 0, 80, 219.5, 2]]);
+    eq([Number(ld.resumen.total_general), ld.resumen.dias], [219.5, 1]);
+    const ldHoy = await db.call('gdo_listar_dias', [10, 0, null, null, hoy, hoy, s.empresa, s.sucursal]);
+    eq(ldHoy.registros.length, 1);
+    eq(ldHoy.registros[0].cantidad_compras, await cuenta('gdo_gasto_dia', `estado = 1 AND id_sucursal = ${s.sucursal} AND fecha_gasto = '${hoy}'`));
+
+    // gdo_reporte_dia: totales por cabecera, categorías por ítem, proveedores por cabecera.
+    const rd = (await db.call('gdo_reporte_dia', [anteayer, s.sucursal])).registro;
+    eq([Number(rd.total_efectivo), Number(rd.total_yape), Number(rd.total_credito), Number(rd.total_general), rd.cantidad_compras, rd.cantidad_items],
+      [139.5, 0, 80, 219.5, 2, 3]);
+    eq(rd.id_gasto_dia, undefined);
+    eq(rd.por_categoria.map((c) => [c.nombre_categoria, Number(c.monto), c.cantidad]), [['Verduras', 132, 2], ['Inventario', 87.5, 1]]);
+    eq(rd.por_proveedor.map((p) => [p.id_persona, p.nombre_proveedor, Number(p.monto), p.cantidad]), [[s.proveedor, 'Mercado Mayorista', 80, 1]]);
+    eq((await db.call('gdo_reporte_dia', [anteayer, s.otraSucursal])).registro.cantidad_compras, 0);
+
+    // Reportes del módulo de reportes cuadran con gdo_listar_compras.
+    eq(await db.call('rep_gastos_diarios_por_dia', [anteayer, anteayer, s.empresa, s.sucursal]),
+      [{ fecha: anteayer, efectivo: 139.5, yape: 0, credito: 80, total: 219.5 }]);
+    eq((await db.call('rep_gastos_diarios_por_item', [anteayer, anteayer, s.empresa, s.sucursal])).map((x) => [x.item, x.categoria, x.compras, x.total, x.credito]),
+      [['Tomate', 'Verduras', 2, 132, 80], ['Pollo', 'Compra a inventario', 1, 87.5, 0]]);
+
+    // Las funciones de línea ya no existen.
+    eq((await db.q(`SELECT count(*)::int n FROM pg_proc WHERE proname IN
+         ('gdo_abrir_dia', 'gdo_agregar_linea', 'gdo_anular_linea', 'gdo_obtener_dia', 'gdo_recalcular_totales_dia')`))[0].n, 0);
+
     console.log(`compras: ${checks} comprobaciones`);
   } finally {
     await db.cerrar();

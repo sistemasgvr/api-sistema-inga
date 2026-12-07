@@ -1,3 +1,5 @@
+-- Historial de compras agrupado por fecha: una fila por día con los totales por forma
+-- de pago y la cantidad de compras. Cada compra es una fila de gdo_gasto_dia.
 DROP FUNCTION IF EXISTS gdo_listar_dias(
     p_limite INTEGER,
     p_offset INTEGER,
@@ -33,20 +35,21 @@ AS $function$
 DECLARE
     v_registros JSON;
     v_total BIGINT;
-    v_efectivo NUMERIC(12,2);
-    v_yape NUMERIC(12,2);
-    v_credito NUMERIC(12,2);
-    v_general NUMERIC(12,2);
+    v_efectivo NUMERIC(14,2);
+    v_yape NUMERIC(14,2);
+    v_credito NUMERIC(14,2);
+    v_general NUMERIC(14,2);
 BEGIN
     SET TIME ZONE 'America/Lima';
 
+    WITH dias AS (
     SELECT
-        COUNT(*),
-        COALESCE(SUM(d.total_efectivo), 0),
-        COALESCE(SUM(d.total_yape), 0),
-        COALESCE(SUM(d.total_credito), 0),
-        COALESCE(SUM(d.total_general), 0)
-    INTO v_total, v_efectivo, v_yape, v_credito, v_general
+        d.fecha_gasto,
+        COALESCE(SUM(d.total_general) FILTER (WHERE d.forma_pago = 1), 0)::NUMERIC(14,2) AS total_efectivo,
+        COALESCE(SUM(d.total_general) FILTER (WHERE d.forma_pago = 2), 0)::NUMERIC(14,2) AS total_yape,
+        COALESCE(SUM(d.total_general) FILTER (WHERE d.forma_pago = 3), 0)::NUMERIC(14,2) AS total_credito,
+        COALESCE(SUM(d.total_general), 0)::NUMERIC(14,2) AS total_general,
+        COUNT(*)::INT AS cantidad_compras
     FROM gdo_gasto_dia d
     WHERE d.estado = 1
       AND (p_id_sucursal IS NULL OR d.id_sucursal = p_id_sucursal)
@@ -54,43 +57,32 @@ BEGIN
       AND (p_anio IS NULL OR d.anio = p_anio)
       AND (p_mes IS NULL OR d.mes = p_mes)
       AND (p_fecha_desde IS NULL OR d.fecha_gasto >= p_fecha_desde)
-      AND (p_fecha_hasta IS NULL OR d.fecha_gasto <= p_fecha_hasta);
-
-    SELECT COALESCE(json_agg(row_to_json(x)), '[]'::JSON) INTO v_registros
-    FROM (
-        SELECT
-            d.id,
-            d.fecha_gasto,
-            d.anio,
-            d.mes,
-            d.id_sucursal,
-            s.nombre AS nombre_sucursal,
-            d.id_turno,
-            d.total_efectivo,
-            d.total_yape,
-            d.total_credito,
-            d.total_general,
-            (
-                SELECT COUNT(*)
-                FROM gdo_gasto_detalle det
-                WHERE det.id_gasto_dia = d.id AND det.estado = 1
-            ) AS cantidad_items,
-            d.observacion,
-            d.estado
-        FROM gdo_gasto_dia d
-        LEFT JOIN gen_sucursal s ON d.id_sucursal = s.id AND (p_id_empresa IS NULL OR s.id_empresa = p_id_empresa)
-        WHERE d.estado = 1
-          AND (p_id_sucursal IS NULL OR d.id_sucursal = p_id_sucursal)
-      AND (p_id_sucursal IS NULL OR d.id_sucursal = p_id_sucursal)
-          AND (p_id_empresa IS NULL OR EXISTS (SELECT 1 FROM gen_sucursal se WHERE se.id = d.id_sucursal AND se.id_empresa = p_id_empresa))
-          AND (p_anio IS NULL OR d.anio = p_anio)
-          AND (p_mes IS NULL OR d.mes = p_mes)
-          AND (p_fecha_desde IS NULL OR d.fecha_gasto >= p_fecha_desde)
-          AND (p_fecha_hasta IS NULL OR d.fecha_gasto <= p_fecha_hasta)
-        ORDER BY d.fecha_gasto DESC
-        LIMIT p_limite
-        OFFSET p_offset
-    ) x;
+      AND (p_fecha_hasta IS NULL OR d.fecha_gasto <= p_fecha_hasta)
+    GROUP BY d.fecha_gasto
+    )
+    SELECT COUNT(*),
+           COALESCE(SUM(total_efectivo), 0), COALESCE(SUM(total_yape), 0),
+           COALESCE(SUM(total_credito), 0), COALESCE(SUM(total_general), 0),
+           (
+               SELECT COALESCE(json_agg(row_to_json(x) ORDER BY x.fecha_gasto DESC), '[]'::JSON)
+               FROM (
+                   SELECT
+                       fecha_gasto,
+                       EXTRACT(YEAR FROM fecha_gasto)::INT AS anio,
+                       EXTRACT(MONTH FROM fecha_gasto)::INT AS mes,
+                       total_efectivo,
+                       total_yape,
+                       total_credito,
+                       total_general,
+                       cantidad_compras
+                   FROM dias
+                   ORDER BY fecha_gasto DESC
+                   LIMIT p_limite
+                   OFFSET p_offset
+               ) x
+           )
+    INTO v_total, v_efectivo, v_yape, v_credito, v_general, v_registros
+    FROM dias;
 
     RETURN json_build_object(
         'registros', v_registros,

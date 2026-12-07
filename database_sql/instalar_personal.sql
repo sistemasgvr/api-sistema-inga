@@ -15,7 +15,6 @@ BEGIN;
 \ir funciones/cuentas-por-cobrar/cxc_obtener_movimiento.sql
 \ir funciones/cuentas-por-pagar/cxp_obtener_movimiento.sql
 \ir funciones/gastos-administrativos/gastos/gad_obtener_gasto.sql
-\ir funciones/gastos-diarios/gastos/gdo_obtener_dia.sql
 \ir funciones/general/almacenes/gen_listar_almacenes.sql
 \ir funciones/general/almacenes/gen_obtener_almacen.sql
 \ir funciones/general/estaciones/gen_listar_estaciones.sql

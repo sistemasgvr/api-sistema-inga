@@ -64,17 +64,21 @@ AS $function$
 
     UNION ALL
     -- Compras del día pagadas al contado (forma_pago 1 efectivo, 2 Yape: mismos
-    -- códigos que MEDIO_PAGO). Cada línea guarda su turno: la cabecera del día
-    -- puede pasar a otro turno si el suyo se cerró.
-    SELECT 'COMPRA_DIA', 'Compra del día', det.id, 2::SMALLINT, det.forma_pago, det.subtotal,
-           ('Compra: ' || COALESCE(i.nombre, pr.nombre))::VARCHAR,
+    -- códigos que MEDIO_PAGO). Un egreso por compra (comprobante), con el turno,
+    -- la forma de pago y el total de la cabecera.
+    SELECT 'COMPRA_DIA', 'Compra del día', d.id, 2::SMALLINT, d.forma_pago, d.total_general,
+           ('Compra '
+            || CASE WHEN d.serie IS NOT NULL AND d.numero IS NOT NULL
+                    THEN d.serie || '-' || d.numero ELSE 'sin comprobante' END
+            || COALESCE(' · ' || COALESCE(
+                   NULLIF(TRIM(p.razon_social), ''),
+                   NULLIF(TRIM(CONCAT_WS(' ', p.nombres, p.apellido_paterno, p.apellido_materno)), '')
+               ), ''))::VARCHAR,
            TRIM(COALESCE(u.nombres, '') || ' ' || COALESCE(u.apellidos, ''))::VARCHAR,
-           det.fecha_creacion
-    FROM gdo_gasto_detalle det
-    JOIN gdo_gasto_dia d ON d.id = det.id_gasto_dia
-    LEFT JOIN gdo_insumo i ON i.id = det.id_insumo
-    LEFT JOIN pro_producto pr ON pr.id = det.id_producto
-    LEFT JOIN auth_usuario_datos u ON u.id = det.id_usuario_creacion
-    WHERE det.id_turno = p_id_turno AND d.estado = 1 AND det.estado = 1
-      AND det.forma_pago IN (1, 2);
+           d.fecha_creacion
+    FROM gdo_gasto_dia d
+    LEFT JOIN cli_persona p ON p.id = d.id_proveedor
+    LEFT JOIN auth_usuario_datos u ON u.id = d.id_usuario_creacion
+    WHERE d.id_turno = p_id_turno AND d.estado = 1
+      AND d.forma_pago IN (1, 2);
 $function$;

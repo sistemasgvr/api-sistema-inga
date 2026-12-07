@@ -1,4 +1,4 @@
--- Gastos diarios por día.
+-- Gastos diarios por día: totales por forma de pago desde la cabecera de cada compra.
 DROP FUNCTION IF EXISTS rep_gastos_diarios_por_dia(
     p_fecha_desde DATE,
     p_fecha_hasta DATE,
@@ -19,9 +19,9 @@ AS $function$
     FROM (
         SELECT
             to_char(g.fecha_gasto, 'YYYY-MM-DD') AS fecha,
-            SUM(g.total_efectivo)::FLOAT8 AS efectivo,
-            SUM(g.total_yape)::FLOAT8 AS yape,
-            SUM(g.total_credito)::FLOAT8 AS credito,
+            COALESCE(SUM(g.total_general) FILTER (WHERE g.forma_pago = 1), 0)::FLOAT8 AS efectivo,
+            COALESCE(SUM(g.total_general) FILTER (WHERE g.forma_pago = 2), 0)::FLOAT8 AS yape,
+            COALESCE(SUM(g.total_general) FILTER (WHERE g.forma_pago = 3), 0)::FLOAT8 AS credito,
             SUM(g.total_general)::FLOAT8 AS total
         FROM gdo_gasto_dia g
         WHERE g.estado = 1
