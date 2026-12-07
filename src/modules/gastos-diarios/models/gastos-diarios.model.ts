@@ -6,14 +6,13 @@ import {
 } from '../../../common/interfaces/auth-db.interface';
 import { DatabaseService } from '../../../database/database.service';
 import {
-  AbrirDiaDto,
   CreateInsumoDto,
-  CreateLineaDto,
   FiltroDiasDto,
   FiltroInsumosDto,
   FiltroProductosInventarioDto,
   FiltroReporteDiaDto,
   InsumoEstadoFiltro,
+  RegistrarCompraDto,
   UpdateInsumoDto,
 } from '../dto/gastos-diarios.dto';
 
@@ -90,23 +89,6 @@ export class GastosDiariosModel {
 
   /* ------------------------------ Gasto del día ---------------------------- */
 
-  abrirDia(dto: AbrirDiaDto) {
-    return this.db.callFunctionJson<AuthSingleResult>('gdo_abrir_dia', [
-      dto.fecha_gasto ?? null,
-      dto.id_sucursal ?? null,
-      dto.id_turno ?? null,
-      dto.idUsuarioAuditoria ?? null,
-    ]);
-  }
-
-  obtenerDia(id: number, idEmpresa: number | null, idSucursal: number) {
-    return this.db.callFunctionJson<AuthSingleResult>('gdo_obtener_dia', [
-      id,
-      idEmpresa,
-      idSucursal,
-    ]);
-  }
-
   listarDias(
     filtros: FiltroDiasDto,
     idEmpresa: number | null,
@@ -124,23 +106,6 @@ export class GastosDiariosModel {
     ]);
   }
 
-  agregarLinea(idGastoDia: number, dto: CreateLineaDto, idSucursal: number) {
-    return this.db.callFunctionJson<AuthSingleResult>('gdo_agregar_linea', [
-      idGastoDia,
-      dto.id_insumo ?? null,
-      dto.cantidad,
-      dto.precio_unitario,
-      dto.forma_pago ?? 1,
-      dto.id_unidad_medida ?? null,
-      dto.id_proveedor ?? null,
-      dto.observacion ?? null,
-      dto.idUsuarioAuditoria ?? null,
-      dto.id_producto ?? null,
-      dto.id_almacen ?? null,
-      idSucursal,
-    ]);
-  }
-
   listarProductosInventario(filtros: FiltroProductosInventarioDto) {
     return this.db.callFunctionJson<{
       productos: unknown[];
@@ -151,13 +116,52 @@ export class GastosDiariosModel {
     ]);
   }
 
-  anularLinea(
+  /* -------------------------------- Compras -------------------------------- */
+
+  registrarCompra(dto: RegistrarCompraDto, idSucursal: number) {
+    const { idUsuarioAuditoria, items, ...cabecera } = dto;
+    return this.db.callFunctionJson<AuthSingleResult>('gdo_registrar_compra', [
+      JSON.stringify(cabecera),
+      JSON.stringify(items),
+      idUsuarioAuditoria ?? null,
+      idSucursal,
+    ]);
+  }
+
+  listarCompras(fecha: string, idSucursal: number, idEmpresa: number | null) {
+    return this.db.callFunctionJson<AuthSingleResult>('gdo_listar_compras', [
+      fecha,
+      idSucursal,
+      idEmpresa,
+    ]);
+  }
+
+  turnosCandidatos(
+    fecha: string,
+    idSucursal: number,
+    idUsuario: number | null,
+  ) {
+    return this.db.callFunctionJson<{ registros: unknown[] }>(
+      'gdo_turnos_candidatos',
+      [fecha, idSucursal, idUsuario],
+    );
+  }
+
+  obtenerCompra(id: number, idEmpresa: number | null, idSucursal: number) {
+    return this.db.callFunctionJson<AuthSingleResult>('gdo_obtener_compra', [
+      id,
+      idEmpresa,
+      idSucursal,
+    ]);
+  }
+
+  anularCompra(
     id: number,
     motivo: string | undefined,
     idUsuarioAuditoria: number | undefined,
     idSucursal: number,
   ) {
-    return this.db.callFunctionJson<AuthSingleResult>('gdo_anular_linea', [
+    return this.db.callFunctionJson<AuthSingleResult>('gdo_anular_compra', [
       id,
       motivo ?? null,
       idUsuarioAuditoria ?? null,

@@ -14,14 +14,15 @@ import { PermisoBanderas } from '../../../common/constants/permiso-banderas';
 import { Permisos } from '../../../common/decorators/permisos.decorator';
 import { ApiErrorResponseDto } from '../../../common/dto/api-response.dto';
 import {
-  AbrirDiaDto,
-  AnularLineaDto,
+  AnularCompraDto,
   CreateInsumoDto,
-  CreateLineaDto,
+  FiltroComprasDto,
   FiltroDiasDto,
   FiltroInsumosDto,
   FiltroProductosInventarioDto,
   FiltroReporteDiaDto,
+  FiltroTurnosCandidatosDto,
+  RegistrarCompraDto,
   UpdateInsumoDto,
 } from '../dto/gastos-diarios.dto';
 import { GastosDiariosLogic } from '../logic/gastos-diarios.logic';
@@ -154,68 +155,85 @@ export class GastosDiariosController {
     );
   }
 
-  @Get('dias/:id')
-  @Permisos(PermisoBanderas.GDO_LISTAR)
-  @ApiOperation({ summary: 'Obtener el gasto de un día con todas sus líneas' })
-  @ApiNotFoundResponse({ type: () => ApiErrorResponseDto })
-  obtenerDia(
-    @Param('id', ParseIntPipe) id: number,
-    @EmpresaSesion() idEmpresa: number | null,
-    @SucursalSesion() idSucursal: number,
-  ) {
-    return this.logic.obtenerDia(id, idEmpresa, idSucursal);
-  }
+  /* -------------------------------- Compras -------------------------------- */
 
-  @Post('dias/abrir')
-  @Permisos(PermisoBanderas.GDO_REGISTRAR)
-  @ApiOperation({
-    summary: 'Abrir el gasto del día. Idempotente: si ya existe, lo devuelve.',
-  })
-  abrirDia(
-    @Body() dto: AbrirDiaDto,
-    @UsuarioAuditoria() idUsuarioAuditoria: number,
-    @SucursalSesion() idSucursal: number,
-  ) {
-    return this.logic.abrirDia({
-      ...dto,
-      id_sucursal: idSucursal,
-      idUsuarioAuditoria,
-    });
-  }
-
-  @Post('dias/:id/lineas')
+  @Post('compras')
   @Permisos(PermisoBanderas.GDO_REGISTRAR)
   @ApiOperation({
     summary:
-      'Agregar una compra al día. Si es a crédito, genera automáticamente la deuda en CxP.',
+      'Registrar una compra (comprobante con sus ítems). Productos ingresan stock; ' +
+      'a crédito genera la deuda en CxP; en efectivo sale del cajón del turno.',
   })
-  agregarLinea(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: CreateLineaDto,
+  registrarCompra(
+    @Body() dto: RegistrarCompraDto,
     @UsuarioAuditoria() idUsuarioAuditoria: number,
     @SucursalSesion() idSucursal: number,
   ) {
-    return this.logic.agregarLinea(
-      id,
+    return this.logic.registrarCompra(
       { ...dto, idUsuarioAuditoria },
       idSucursal,
     );
   }
 
-  @Delete('lineas/:id')
-  @Permisos(PermisoBanderas.GDO_ANULAR)
+  @Get('compras')
+  @Permisos(PermisoBanderas.GDO_LISTAR)
   @ApiOperation({
     summary:
-      'Anular una compra. Si era a crédito, revierte la deuda generada en CxP.',
+      'Compras vigentes de una fecha, con sus ítems y los totales del día',
   })
-  @ApiNotFoundResponse({ type: () => ApiErrorResponseDto })
-  anularLinea(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: AnularLineaDto,
+  listarCompras(
+    @Query() filtros: FiltroComprasDto,
+    @EmpresaSesion() idEmpresa: number | null,
+    @SucursalSesion() idSucursal: number,
+  ) {
+    return this.logic.listarCompras(filtros.fecha, idSucursal, idEmpresa);
+  }
+
+  // Va antes de 'compras/:id': Nest resuelve las rutas en orden de declaración.
+  @Get('compras/turnos-candidatos')
+  @Permisos(PermisoBanderas.GDO_REGISTRAR)
+  @ApiOperation({
+    summary:
+      'Turnos de caja que pueden recibir una compra con esa fecha (uno preseleccionado)',
+  })
+  turnosCandidatos(
+    @Query() filtros: FiltroTurnosCandidatosDto,
     @UsuarioAuditoria() idUsuarioAuditoria: number,
     @SucursalSesion() idSucursal: number,
   ) {
-    return this.logic.anularLinea(
+    return this.logic.turnosCandidatos(
+      filtros.fecha,
+      idSucursal,
+      idUsuarioAuditoria ?? null,
+    );
+  }
+
+  @Get('compras/:id')
+  @Permisos(PermisoBanderas.GDO_LISTAR)
+  @ApiOperation({ summary: 'Obtener una compra con sus ítems' })
+  @ApiNotFoundResponse({ type: () => ApiErrorResponseDto })
+  obtenerCompra(
+    @Param('id', ParseIntPipe) id: number,
+    @EmpresaSesion() idEmpresa: number | null,
+    @SucursalSesion() idSucursal: number,
+  ) {
+    return this.logic.obtenerCompra(id, idEmpresa, idSucursal);
+  }
+
+  @Delete('compras/:id')
+  @Permisos(PermisoBanderas.GDO_ANULAR)
+  @ApiOperation({
+    summary:
+      'Anular una compra completa: revierte stock y deuda. En efectivo exige su turno abierto o en corrección.',
+  })
+  @ApiNotFoundResponse({ type: () => ApiErrorResponseDto })
+  anularCompra(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: AnularCompraDto,
+    @UsuarioAuditoria() idUsuarioAuditoria: number,
+    @SucursalSesion() idSucursal: number,
+  ) {
+    return this.logic.anularCompra(
       id,
       dto.motivo,
       idUsuarioAuditoria,

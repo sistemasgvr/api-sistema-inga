@@ -11,7 +11,7 @@ import { NotificacionesModule } from '../notificaciones/notificaciones.module';
  *   ventas − insumos (este) − planilla (M17) − administrativos (M16)
  *
  * El enlace con CxP (M15) NO pasa por acá: lo resuelve la función SQL
- * `gdo_agregar_linea` llamando directamente a `cxp_registrar_cargo`, que es
+ * `gdo_registrar_compra` llamando directamente a `cxp_registrar_cargo`, que es
  * donde vive la regla de negocio en este proyecto.
  */
 @Module({

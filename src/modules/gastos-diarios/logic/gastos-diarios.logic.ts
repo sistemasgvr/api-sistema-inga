@@ -5,13 +5,12 @@ import {
   mapSingleResult,
 } from '../../../common/helpers/auth-response.helper';
 import {
-  AbrirDiaDto,
   CreateInsumoDto,
-  CreateLineaDto,
   FiltroDiasDto,
   FiltroInsumosDto,
   FiltroProductosInventarioDto,
   FiltroReporteDiaDto,
+  RegistrarCompraDto,
   UpdateInsumoDto,
 } from '../dto/gastos-diarios.dto';
 import { GastosDiariosModel } from '../models/gastos-diarios.model';
@@ -69,16 +68,6 @@ export class GastosDiariosLogic {
 
   /* ------------------------------ Gasto del día ---------------------------- */
 
-  async abrirDia(dto: AbrirDiaDto) {
-    const result = await this.model.abrirDia(dto);
-    return mapSingleResult(result, 'No se pudo abrir el gasto del día');
-  }
-
-  async obtenerDia(id: number, idEmpresa: number | null, idSucursal: number) {
-    const result = await this.model.obtenerDia(id, idEmpresa, idSucursal);
-    return mapSingleResult(result, `Gasto del día con ID ${id} no encontrado`);
-  }
-
   async listarDias(
     filtros: FiltroDiasDto,
     idEmpresa: number | null,
@@ -88,21 +77,26 @@ export class GastosDiariosLogic {
     return mapListResult(result, filtros);
   }
 
-  async agregarLinea(
-    idGastoDia: number,
-    dto: CreateLineaDto,
-    idSucursal: number,
-  ) {
-    const result = await this.model.agregarLinea(idGastoDia, dto, idSucursal);
-    const registro = mapSingleResult(result, 'No se pudo agregar la compra');
+  /* -------------------------------- Compras -------------------------------- */
+
+  async registrarCompra(dto: RegistrarCompraDto, idSucursal: number) {
+    const result = await this.model.registrarCompra(dto, idSucursal);
+    const registro = mapSingleResult(
+      result,
+      'No se pudo registrar la compra',
+    ) as {
+      id?: number;
+      comprobante?: string;
+      total?: number | string;
+    };
     this.notificaciones
       .emitir({
         canal: 'gastos-diarios',
         titulo: 'Compra registrada',
-        mensaje: 'Se registró una compra en los gastos del día.',
+        mensaje: `Se registró la compra ${registro.comprobante ?? ''} por S/ ${Number(registro.total ?? 0).toFixed(2)}.`,
         severidad: 'info',
         ruta: RutasNotificacion.gastosDiarios(),
-        idReferencia: (registro as { id?: number })?.id ?? null,
+        idReferencia: registro.id ?? null,
         idSucursal,
       })
       ?.catch(() => undefined);
@@ -111,19 +105,50 @@ export class GastosDiariosLogic {
     return registro;
   }
 
-  async anularLinea(
+  async listarCompras(
+    fecha: string,
+    idSucursal: number,
+    idEmpresa: number | null,
+  ) {
+    const result = await this.model.listarCompras(fecha, idSucursal, idEmpresa);
+    return mapSingleResult(result, 'No se pudieron listar las compras');
+  }
+
+  async turnosCandidatos(
+    fecha: string,
+    idSucursal: number,
+    idUsuario: number | null,
+  ) {
+    const result = await this.model.turnosCandidatos(
+      fecha,
+      idSucursal,
+      idUsuario,
+    );
+    return result?.registros ?? [];
+  }
+
+  async obtenerCompra(
+    id: number,
+    idEmpresa: number | null,
+    idSucursal: number,
+  ) {
+    const result = await this.model.obtenerCompra(id, idEmpresa, idSucursal);
+    return mapSingleResult(result, `Compra con ID ${id} no encontrada`);
+  }
+
+  async anularCompra(
     id: number,
     motivo: string | undefined,
     idUsuarioAuditoria: number | undefined,
     idSucursal: number,
   ) {
-    const result = await this.model.anularLinea(
+    const result = await this.model.anularCompra(
       id,
       motivo,
       idUsuarioAuditoria,
       idSucursal,
     );
-    return mapSingleResult(result, `Línea con ID ${id} no encontrada`);
+    return mapSingleResult(result, `Compra con ID ${id} no encontrada`);
   }
 
   async reporteDia(filtros: FiltroReporteDiaDto) {
