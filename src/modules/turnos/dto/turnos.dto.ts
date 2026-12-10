@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
@@ -16,10 +16,20 @@ import {
 } from 'class-validator';
 import { AuditoriaDto } from '../../../common/dto/auditoria.dto';
 import { FiltroPaginacionDto } from '../../../common/dto/filtro-paginacion.dto';
-import { CantidadBilletesMaxima, MontoMaximo } from '../../../common/decorators/limites.decorator';
+import {
+  CantidadBilletesMaxima,
+  MontoMaximo,
+} from '../../../common/decorators/limites.decorator';
 
-/** Catálogo TURNO_ESTADO. */
-export const ESTADO_TURNO = { ABIERTO: 1, CERRADO: 2 } as const;
+/** Catálogo TURNO_ESTADO. En corrección: reabierto para registrar una compra olvidada. */
+export const ESTADO_TURNO = {
+  ABIERTO: 1,
+  CERRADO: 2,
+  EN_CORRECCION: 3,
+} as const;
+
+const recortar = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
 
 /** Catálogo CAJA_MOV_TIPO. */
 export const TIPO_MOVIMIENTO = { INGRESO: 1, EGRESO: 2 } as const;
@@ -37,11 +47,14 @@ export class FiltroTurnosDto extends FiltroPaginacionDto {
   @IsInt()
   id_cajero?: number;
 
-  @ApiPropertyOptional({ enum: [1, 2], description: '1 = abierto, 2 = cerrado' })
+  @ApiPropertyOptional({
+    enum: [1, 2, 3],
+    description: '1 = abierto, 2 = cerrado, 3 = en corrección',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @IsIn([1, 2])
+  @IsIn([1, 2, 3])
   estado_turno?: number;
 
   @ApiPropertyOptional({ example: '2026-09-01' })
@@ -61,7 +74,10 @@ export class AbrirTurnoDto extends AuditoriaDto {
   @IsNotEmpty()
   id_caja!: number;
 
-  @ApiProperty({ example: 3, description: 'Usuario que se hace cargo de la caja' })
+  @ApiProperty({
+    example: 3,
+    description: 'Usuario que se hace cargo de la caja',
+  })
   @IsInt()
   @IsNotEmpty()
   id_cajero!: number;
@@ -106,13 +122,33 @@ export class CerrarTurnoDto extends AuditoriaDto {
   observacion?: string;
 }
 
+export class ReabrirTurnoDto extends AuditoriaDto {
+  @ApiProperty({
+    example: 'Compra de gas en efectivo que no se registró',
+    maxLength: 255,
+    description: 'Por qué se reabre el turno; queda en su historial',
+  })
+  @Transform(recortar)
+  @IsString()
+  @IsNotEmpty({ message: 'Indica el motivo de la reapertura' })
+  @MaxLength(255)
+  motivo!: string;
+}
+
 export class CreateMovimientoDto extends AuditoriaDto {
-  @ApiProperty({ enum: [1, 2], example: 2, description: '1 = ingreso, 2 = egreso' })
+  @ApiProperty({
+    enum: [1, 2],
+    example: 2,
+    description: '1 = ingreso, 2 = egreso',
+  })
   @IsInt()
   @IsIn([1, 2])
   tipo_movimiento!: number;
 
-  @ApiProperty({ example: 35.5, description: 'Siempre positivo; el signo lo da el tipo' })
+  @ApiProperty({
+    example: 35.5,
+    description: 'Siempre positivo; el signo lo da el tipo',
+  })
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0.01, { message: 'El monto debe ser mayor a cero' })

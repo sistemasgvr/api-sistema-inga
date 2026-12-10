@@ -108,6 +108,7 @@ export const PermisoBanderas = {
   TURNOS_CERRAR: 'turnos.cerrar',
   TURNOS_MOVIMIENTOS: 'turnos.movimientos',
   TURNOS_ARQUEO: 'turnos.arqueo',
+  TURNOS_REABRIR: 'turnos.reabrir',
 
   // Planilla (M17).
   TRABAJADORES_LISTAR: 'trabajadores.listar',

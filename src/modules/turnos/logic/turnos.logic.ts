@@ -15,6 +15,7 @@ import {
   ESTADO_TURNO,
   FiltroTurnosDto,
   GuardarArqueoDto,
+  ReabrirTurnoDto,
 } from '../dto/turnos.dto';
 import { TurnosModel } from '../models/turnos.model';
 import { NotificacionesLogic } from '../../notificaciones/logic/notificaciones.logic';
@@ -111,6 +112,7 @@ export class TurnosLogic {
    * Una caja abierta solo la cierra el cajero del turno o un administrador
    * (aunque no sea su turno). Lo mismo vale para el arqueo, que es parte del
    * cierre: si no, otro usuario podría pisar el conteo antes de recibir el 403.
+   * Igual con un turno en corrección: su recierre y su nuevo arqueo.
    * Un turno ya cerrado pasa: la función SQL responde que ya fue cerrado.
    */
   private async validarCierre(
@@ -130,7 +132,7 @@ export class TurnosLogic {
     }
 
     if (
-      Number(turno.estado_turno) !== ESTADO_TURNO.ABIERTO ||
+      Number(turno.estado_turno) === ESTADO_TURNO.CERRADO ||
       (idUsuario != null && Number(turno.id_cajero) === Number(idUsuario))
     ) {
       return;
@@ -223,6 +225,28 @@ export class TurnosLogic {
       result,
       `Movimiento con ID ${id} no encontrado o ya anulado`,
     );
+  }
+
+  /**
+   * Reabre un turno cerrado en "En corrección" para registrar una compra
+   * olvidada de su fecha; después se ajusta el arqueo y se vuelve a cerrar.
+   */
+  async reabrir(id: number, dto: ReabrirTurnoDto, idSucursal: number) {
+    const result = await this.turnosModel.reabrir(
+      id,
+      dto.motivo,
+      dto.idUsuarioAuditoria,
+      idSucursal,
+    );
+    return mapSingleResult(result, 'No se pudo reabrir el turno');
+  }
+
+  async listarReaperturas(idTurno: number, idSucursal: number) {
+    const result = await this.turnosModel.listarReaperturas(
+      idTurno,
+      idSucursal,
+    );
+    return result?.registros ?? [];
   }
 
   async guardarArqueo(

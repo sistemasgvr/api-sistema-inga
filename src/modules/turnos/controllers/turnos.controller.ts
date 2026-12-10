@@ -23,6 +23,7 @@ import {
   CreateMovimientoDto,
   FiltroTurnosDto,
   GuardarArqueoDto,
+  ReabrirTurnoDto,
 } from '../dto/turnos.dto';
 import { TurnosLogic } from '../logic/turnos.logic';
 import { UsuarioAuditoria } from '../../../common/decorators/usuario-auditoria.decorator';
@@ -108,6 +109,40 @@ export class TurnosController {
     @SucursalSesion() idSucursal: number,
   ) {
     return this.turnosLogic.listarMovimientos(id, idSucursal);
+  }
+
+  @Get(':id/reaperturas')
+  @Permisos(PermisoBanderas.TURNOS_VER)
+  @ApiOperation({
+    summary:
+      'Historial de reaperturas del turno: motivo, cierre anterior con su conteo y cierre nuevo',
+  })
+  listarReaperturas(
+    @Param('id', ParseIntPipe) id: number,
+    @SucursalSesion() idSucursal: number,
+  ) {
+    return this.turnosLogic.listarReaperturas(id, idSucursal);
+  }
+
+  @Post(':id/reabrir')
+  @Permisos(PermisoBanderas.TURNOS_REABRIR)
+  @ApiOperation({
+    summary: 'Reabrir un turno cerrado para corrección',
+    description:
+      'Pasa a "En corrección": solo acepta compras diarias de su fecha y un nuevo arqueo, y se vuelve a cerrar con POST :id/cerrar sin cambiar su fecha de cierre. Una caja tiene a lo más un turno en corrección.',
+  })
+  @ApiNotFoundResponse({ type: () => ApiErrorResponseDto })
+  reabrir(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ReabrirTurnoDto,
+    @UsuarioAuditoria() idUsuarioAuditoria: number,
+    @SucursalSesion() idSucursal: number,
+  ) {
+    return this.turnosLogic.reabrir(
+      id,
+      { ...dto, idUsuarioAuditoria },
+      idSucursal,
+    );
   }
 
   @Post('abrir')

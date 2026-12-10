@@ -16,6 +16,8 @@ describe('Cierre de caja: quién puede cerrarla', () => {
     obtenerUsuario: jest.fn(),
     cerrar: jest.fn(),
     guardarArqueo: jest.fn(),
+    reabrir: jest.fn(),
+    listarReaperturas: jest.fn(),
   };
   const notificaciones = { emitir: jest.fn().mockResolvedValue(undefined) };
   const logic = new TurnosLogic(
@@ -129,6 +131,65 @@ describe('Cierre de caja: quién puede cerrarla', () => {
       logic.cerrar(10, { ...cierre, idUsuarioAuditoria: 8 }, 5),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(model.obtenerUsuario).not.toHaveBeenCalled();
+  });
+
+  it('un turno en corrección también lo recierra solo su cajero o un administrador', async () => {
+    model.obtenerPorId.mockResolvedValue({
+      registro: { ...turnoAbierto, estado_turno: 3 },
+    });
+    model.obtenerUsuario.mockResolvedValue({
+      registro: { es_super_admin: false, roles: [{ codigo: 'CAJERO' }] },
+    });
+    await expect(
+      logic.cerrar(10, { ...cierre, idUsuarioAuditoria: 8 }, 5),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(model.cerrar).not.toHaveBeenCalled();
+  });
+});
+
+describe('Reabrir un turno en corrección', () => {
+  const model = { reabrir: jest.fn(), listarReaperturas: jest.fn() };
+  const logic = new TurnosLogic(
+    model as unknown as TurnosModel,
+    { emitir: jest.fn() } as unknown as NotificacionesLogic,
+  );
+
+  beforeEach(() => jest.resetAllMocks());
+
+  it('pasa id, motivo, usuario y sucursal y devuelve el turno', async () => {
+    model.reabrir.mockResolvedValue({
+      registro: { id: 10, estado_turno: 3 },
+    });
+    await expect(
+      logic.reabrir(
+        10,
+        { motivo: 'Compra olvidada', idUsuarioAuditoria: 1 },
+        5,
+      ),
+    ).resolves.toEqual({ id: 10, estado_turno: 3 });
+    expect(model.reabrir).toHaveBeenCalledWith(10, 'Compra olvidada', 1, 5);
+  });
+
+  it('muestra el mensaje de la función SQL cuando no se puede', async () => {
+    model.reabrir.mockResolvedValue({
+      error: 'Solo se puede reabrir un turno cerrado',
+      registro: null,
+    });
+    const intento = logic.reabrir(
+      10,
+      { motivo: 'x', idUsuarioAuditoria: 1 },
+      5,
+    );
+    await expect(intento).rejects.toBeInstanceOf(BadRequestException);
+    await expect(intento).rejects.toThrow(
+      'Solo se puede reabrir un turno cerrado',
+    );
+  });
+
+  it('lista el historial de reaperturas del turno', async () => {
+    model.listarReaperturas.mockResolvedValue({ registros: [{ id: 1 }] });
+    await expect(logic.listarReaperturas(10, 5)).resolves.toEqual([{ id: 1 }]);
+    expect(model.listarReaperturas).toHaveBeenCalledWith(10, 5);
   });
 });
 
