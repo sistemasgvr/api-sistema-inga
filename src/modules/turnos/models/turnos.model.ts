@@ -133,6 +133,28 @@ export class TurnosModel {
     ]);
   }
 
+  /** Reabre un turno cerrado en "En corrección" y guarda su cierre en el historial. */
+  reabrir(
+    id: number,
+    motivo: string,
+    idUsuarioAuditoria: number | undefined,
+    idSucursal: number,
+  ) {
+    return this.db.callFunctionJson<AuthSingleResult>('caj_reabrir_turno', [
+      id,
+      motivo,
+      idUsuarioAuditoria ?? null,
+      idSucursal,
+    ]);
+  }
+
+  listarReaperturas(idTurno: number, idSucursal: number) {
+    return this.db.callFunctionJson<{ registros: unknown[] }>(
+      'caj_listar_reaperturas_turno',
+      [idTurno, idSucursal],
+    );
+  }
+
   /**
    * El detalle del arqueo viaja como JSON en un solo parámetro.
    * Lo serializo acá porque `callFunctionJson` manda los parámetros tal cual y
