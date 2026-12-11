@@ -60,7 +60,8 @@ BEGIN
             CASE x.medio_pago
                 WHEN 1 THEN 'Efectivo'
                 WHEN 2 THEN 'Yape'
-                ELSE 'Tarjeta / transferencia'
+                WHEN 5 THEN 'Transferencia'
+                ELSE 'Tarjeta'
             END,
             x.monto,
             x.motivo,

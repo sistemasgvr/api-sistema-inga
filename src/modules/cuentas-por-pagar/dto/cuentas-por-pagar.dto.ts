@@ -143,14 +143,14 @@ export class CreateAbonoDto extends AuditoriaDto {
   monto!: number;
 
   @ApiPropertyOptional({
-    enum: [1, 2, 3],
+    enum: [1, 2, 5],
     default: 1,
-    description: '1 efectivo (exige turno abierto), 2 yape, 3 tarjeta/transferencia',
+    description: '1 efectivo (exige turno abierto), 2 yape, 5 transferencia',
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @IsIn([1, 2, 3])
+  @IsIn([1, 2, 5])
   medio_pago?: number;
 
   @ApiPropertyOptional({

@@ -67,11 +67,11 @@ export class FiltroVentasDto extends FiltroPaginacionDto {
 
 export class CambiarMedioPagoDto {
   @ApiProperty({
-    enum: [1, 2, 3],
-    description: '1 efectivo, 2 Yape, 3 tarjeta',
+    enum: [1, 2, 3, 5],
+    description: '1 efectivo, 2 Yape, 3 tarjeta, 5 transferencia',
   })
   @IsInt()
-  @IsIn([1, 2, 3])
+  @IsIn([1, 2, 3, 5])
   medio_pago!: number;
 }
 

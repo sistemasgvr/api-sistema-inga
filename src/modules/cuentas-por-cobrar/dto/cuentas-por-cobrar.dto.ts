@@ -176,14 +176,13 @@ export class CreateAbonoCxcDto extends AuditoriaDto {
    * se muestran en el resumen del turno pero no tocan el cajón.
    */
   @ApiProperty({
-    enum: [1, 2, 3],
-    description: '1 efectivo, 2 yape, 3 tarjeta/transferencia',
+    enum: [1, 2, 5],
+    description: '1 efectivo, 2 yape, 5 transferencia',
   })
   @Type(() => Number)
   @IsInt()
-  @IsIn([1, 2, 3], {
-    message:
-      'Seleccione el medio de pago: efectivo, Yape o tarjeta/transferencia',
+  @IsIn([1, 2, 5], {
+    message: 'El medio de pago debe ser efectivo, Yape o transferencia',
   })
   medio_pago!: number;
 

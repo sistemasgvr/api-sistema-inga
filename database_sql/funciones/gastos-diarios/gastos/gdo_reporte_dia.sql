@@ -15,6 +15,7 @@ DECLARE
     v_fecha DATE;
     v_efectivo NUMERIC(14,2);
     v_yape NUMERIC(14,2);
+    v_transferencia NUMERIC(14,2);
     v_credito NUMERIC(14,2);
     v_compras BIGINT;
     v_items BIGINT;
@@ -29,8 +30,9 @@ BEGIN
         COALESCE(SUM(g.total_general) FILTER (WHERE g.forma_pago = 1), 0),
         COALESCE(SUM(g.total_general) FILTER (WHERE g.forma_pago = 2), 0),
         COALESCE(SUM(g.total_general) FILTER (WHERE g.forma_pago = 3), 0),
+        COALESCE(SUM(g.total_general) FILTER (WHERE g.forma_pago = 5), 0),
         COUNT(*)
-    INTO v_efectivo, v_yape, v_credito, v_compras
+    INTO v_efectivo, v_yape, v_credito, v_transferencia, v_compras
     FROM gdo_gasto_dia g
     WHERE g.fecha_gasto = v_fecha
       AND COALESCE(g.id_sucursal, 0) = COALESCE(p_id_sucursal, 0)
@@ -87,8 +89,9 @@ BEGIN
             'fecha_gasto', v_fecha,
             'total_efectivo', v_efectivo,
             'total_yape', v_yape,
+            'total_transferencia', v_transferencia,
             'total_credito', v_credito,
-            'total_general', v_efectivo + v_yape + v_credito,
+            'total_general', v_efectivo + v_yape + v_transferencia + v_credito,
             'cantidad_compras', v_compras,
             'cantidad_items', v_items,
             'por_categoria', v_por_categoria,

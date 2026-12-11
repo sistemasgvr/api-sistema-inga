@@ -31,7 +31,7 @@ BEGIN
             NULLIF(TRIM(CONCAT_WS(' ', p.nombres, p.apellido_paterno, p.apellido_materno)), '')
         ),
         'forma_pago', g.forma_pago,
-        'forma_pago_nombre', CASE g.forma_pago WHEN 1 THEN 'Efectivo' WHEN 2 THEN 'Yape' ELSE 'Crédito' END,
+        'forma_pago_nombre', CASE g.forma_pago WHEN 1 THEN 'Efectivo' WHEN 2 THEN 'Yape' WHEN 5 THEN 'Transferencia' ELSE 'Crédito' END,
         'id_turno', g.id_turno,
         'nombre_caja', c.nombre,
         'estado_turno', t.estado_turno,

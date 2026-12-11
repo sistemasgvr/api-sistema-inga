@@ -1,5 +1,5 @@
 -- Anulo un movimiento de CxC (borrado lógico: estado = 0).  No se anula un movimiento que vino de un pedido 
--- No se anula un movimiento de una quincena ya cerrada | No se anula un abono que entró en un turno de caja ya cerrado: su dinero ya se contó en el arqueo
+-- No se anula un movimiento de una quincena ya cerrada | No se anula un abono en efectivo de un turno de caja ya cerrado: su dinero ya se contó en el arqueo. Yape, tarjeta y transferencia no pasan por el cajón
 DROP FUNCTION IF EXISTS cxc_anular_movimiento(
     p_id BIGINT,
     p_motivo VARCHAR,
@@ -62,9 +62,9 @@ BEGIN
     IF v_mov.id_turno IS NOT NULL THEN
         SELECT estado_turno INTO v_estado_turno FROM caj_turno WHERE id = v_mov.id_turno;
 
-        IF v_estado_turno IN (2, 3) THEN -- 3 = en corrección: solo admite compras diarias y arqueo
+        IF v_estado_turno IN (2, 3) AND COALESCE(v_mov.medio_pago, 1) = 1 THEN -- 3 = en corrección: solo admite compras diarias y arqueo
             RETURN json_build_object(
-                'error', 'Este abono entró en un turno de caja que ya se cerró. Corrige con un ajuste para no descuadrar el arqueo.',
+                'error', 'Este abono en efectivo entró en un turno de caja que ya se cerró. Corrige con un ajuste para no descuadrar el arqueo.',
                 'registro', NULL
             );
         END IF;

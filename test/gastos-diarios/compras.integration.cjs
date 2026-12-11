@@ -127,7 +127,7 @@ const match = (v, re) => { assert.match(String(v), re); checks++; };
     match((await reg({ fecha_compra: hoy, tipo_comprobante: 1, serie: 'B003', forma_pago: 2 }, item)).error, /serie y el número/);
     match((await reg({ fecha_compra: hoy, tipo_comprobante: 2, serie: ' ', numero: '1', forma_pago: 2 }, item)).error, /serie y el número/);
     match((await reg(sinComp({ tipo_comprobante: 4 }), item)).error, /comprobante/);
-    match((await reg(sinComp({ forma_pago: 5 }), item)).error, /forma de pago/);
+    match((await reg(sinComp({ forma_pago: 6 }), item)).error, /forma de pago/);
     match((await reg(sinComp(), [])).error, /al menos un ítem/);
     match((await reg(sinComp(), [{ id_insumo: s.insumo, cantidad: 1, importe: 0 }])).error, /Ítem 1: .*importe/);
     match((await reg(sinComp(), [item[0], { id_insumo: s.insumo, cantidad: 0, importe: 5 }])).error, /Ítem 2: .*cantidad/);
@@ -272,7 +272,7 @@ const match = (v, re) => { assert.match(String(v), re); checks++; };
     eq(lc.compras.map((c) => c.id), [cB.id, cA.id]);
     eq(lc.compras[1].items.length, 2);
     eq(Object.fromEntries(Object.entries(lc.totales).map(([k, v]) => [k, Number(v)])),
-      { total_efectivo: 139.5, total_yape: 0, total_credito: 80, total_general: 219.5, cantidad_compras: 2 });
+      { total_efectivo: 139.5, total_yape: 0, total_transferencia: 0, total_credito: 80, total_general: 219.5, cantidad_compras: 2 });
     eq((await db.call('gdo_listar_compras', [anteayer, s.sucursal, s.otraEmpresa])).registro.compras, []);
     eq((await db.call('gdo_listar_compras', [anteayer, s.otraSucursal, s.empresa])).registro.totales.cantidad_compras, 0);
 
@@ -297,7 +297,7 @@ const match = (v, re) => { assert.match(String(v), re); checks++; };
 
     // Reportes del módulo de reportes cuadran con gdo_listar_compras.
     eq(await db.call('rep_gastos_diarios_por_dia', [anteayer, anteayer, s.empresa, s.sucursal]),
-      [{ fecha: anteayer, efectivo: 139.5, yape: 0, credito: 80, total: 219.5 }]);
+      [{ fecha: anteayer, efectivo: 139.5, yape: 0, transferencia: 0, credito: 80, total: 219.5 }]);
     eq((await db.call('rep_gastos_diarios_por_item', [anteayer, anteayer, s.empresa, s.sucursal])).map((x) => [x.item, x.categoria, x.compras, x.total, x.credito]),
       [['Tomate', 'Verduras', 2, 132, 80], ['Pollo', 'Compra a inventario', 1, 87.5, 0]]);
 

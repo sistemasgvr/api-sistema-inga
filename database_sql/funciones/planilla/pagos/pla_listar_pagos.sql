@@ -43,7 +43,7 @@ DECLARE
     v_monto_total NUMERIC(12,2);
     v_efectivo NUMERIC(12,2);
     v_yape NUMERIC(12,2);
-    v_tarjeta NUMERIC(12,2);
+    v_transferencia NUMERIC(12,2);
     v_trabajadores BIGINT;
 BEGIN
     SET TIME ZONE 'America/Lima';
@@ -53,9 +53,9 @@ BEGIN
         COALESCE(SUM(p.monto), 0),
         COALESCE(SUM(p.monto) FILTER (WHERE p.medio_pago = 1), 0),
         COALESCE(SUM(p.monto) FILTER (WHERE p.medio_pago = 2), 0),
-        COALESCE(SUM(p.monto) FILTER (WHERE p.medio_pago = 3), 0),
+        COALESCE(SUM(p.monto) FILTER (WHERE p.medio_pago = 5), 0),
         COUNT(DISTINCT p.id_trabajador)
-    INTO v_total, v_monto_total, v_efectivo, v_yape, v_tarjeta, v_trabajadores
+    INTO v_total, v_monto_total, v_efectivo, v_yape, v_transferencia, v_trabajadores
     FROM pla_pago p
     WHERE p.estado = 1
       AND (p_id_empresa IS NULL OR p.id_trabajador IN (
@@ -112,7 +112,7 @@ BEGIN
             'monto_total', v_monto_total,
             'efectivo', v_efectivo,
             'yape', v_yape,
-            'tarjeta', v_tarjeta,
+            'transferencia', v_transferencia,
             'trabajadores_pagados', v_trabajadores,
             'cantidad_pagos', v_total
         )

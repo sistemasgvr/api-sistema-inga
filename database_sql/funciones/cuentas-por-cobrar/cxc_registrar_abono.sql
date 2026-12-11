@@ -83,9 +83,9 @@ BEGIN
     END IF;
 
     -- Sin crédito (4): un abono es plata que entra, no otra deuda.
-    IF p_medio_pago IS NULL OR p_medio_pago NOT IN (1, 2, 3) THEN
+    IF p_medio_pago IS NULL OR p_medio_pago NOT IN (1, 2, 5) THEN
         RETURN json_build_object(
-            'error', 'Seleccione el medio de pago: efectivo, Yape o tarjeta/transferencia',
+            'error', 'El medio de pago debe ser efectivo, Yape o transferencia',
             'registro', NULL
         );
     END IF;

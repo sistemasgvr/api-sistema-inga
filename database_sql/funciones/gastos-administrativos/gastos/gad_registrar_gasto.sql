@@ -76,9 +76,9 @@ BEGIN
         RETURN json_build_object('error', 'El monto debe ser mayor a cero', 'registro', NULL);
     END IF;
 
-    IF COALESCE(p_medio_pago, 1) NOT IN (1, 2, 3) THEN
+    IF COALESCE(p_medio_pago, 1) NOT IN (1, 2, 5) THEN
         RETURN json_build_object(
-            'error', 'El medio de pago debe ser efectivo, Yape o tarjeta/transferencia',
+            'error', 'El medio de pago debe ser efectivo, Yape o transferencia',
             'registro', NULL
         );
     END IF;

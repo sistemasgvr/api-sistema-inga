@@ -13,10 +13,10 @@ BEGIN
   SELECT * INTO pedido FROM ven_pedido WHERE id = g.id_pedido FOR UPDATE;
   IF pedido.estado_pedido <> 4 THEN RAISE EXCEPTION 'Solo se cambia el medio de pago de ventas cobradas'; END IF;
 
-  IF g.medio_pago NOT IN (1,2,3) THEN
+  IF g.medio_pago NOT IN (1,2,3,5) THEN
     RAISE EXCEPTION 'Los pagos a crédito no se cambian aquí: corrígelos desde Cuentas por cobrar';
   END IF;
-  IF p_medio IS NULL OR p_medio NOT IN (1,2,3) THEN RAISE EXCEPTION 'Elige efectivo, Yape o tarjeta'; END IF;
+  IF p_medio IS NULL OR p_medio NOT IN (1,2,3,5) THEN RAISE EXCEPTION 'Elige efectivo, Yape, tarjeta o transferencia'; END IF;
   IF p_medio = g.medio_pago THEN RAISE EXCEPTION 'El pago ya está registrado con ese medio'; END IF;
 
   SELECT o.nombre INTO nombre_nuevo FROM gen_lista_opcion o JOIN gen_lista l ON l.id = o.id_lista

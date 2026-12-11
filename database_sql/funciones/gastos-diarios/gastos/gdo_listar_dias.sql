@@ -37,6 +37,7 @@ DECLARE
     v_total BIGINT;
     v_efectivo NUMERIC(14,2);
     v_yape NUMERIC(14,2);
+    v_transferencia NUMERIC(14,2);
     v_credito NUMERIC(14,2);
     v_general NUMERIC(14,2);
 BEGIN
@@ -47,6 +48,7 @@ BEGIN
         d.fecha_gasto,
         COALESCE(SUM(d.total_general) FILTER (WHERE d.forma_pago = 1), 0)::NUMERIC(14,2) AS total_efectivo,
         COALESCE(SUM(d.total_general) FILTER (WHERE d.forma_pago = 2), 0)::NUMERIC(14,2) AS total_yape,
+        COALESCE(SUM(d.total_general) FILTER (WHERE d.forma_pago = 5), 0)::NUMERIC(14,2) AS total_transferencia,
         COALESCE(SUM(d.total_general) FILTER (WHERE d.forma_pago = 3), 0)::NUMERIC(14,2) AS total_credito,
         COALESCE(SUM(d.total_general), 0)::NUMERIC(14,2) AS total_general,
         COUNT(*)::INT AS cantidad_compras
@@ -62,7 +64,7 @@ BEGIN
     )
     SELECT COUNT(*),
            COALESCE(SUM(total_efectivo), 0), COALESCE(SUM(total_yape), 0),
-           COALESCE(SUM(total_credito), 0), COALESCE(SUM(total_general), 0),
+           COALESCE(SUM(total_transferencia), 0), COALESCE(SUM(total_credito), 0), COALESCE(SUM(total_general), 0),
            (
                SELECT COALESCE(json_agg(row_to_json(x) ORDER BY x.fecha_gasto DESC), '[]'::JSON)
                FROM (
@@ -72,6 +74,7 @@ BEGIN
                        EXTRACT(MONTH FROM fecha_gasto)::INT AS mes,
                        total_efectivo,
                        total_yape,
+                       total_transferencia,
                        total_credito,
                        total_general,
                        cantidad_compras
@@ -81,7 +84,7 @@ BEGIN
                    OFFSET p_offset
                ) x
            )
-    INTO v_total, v_efectivo, v_yape, v_credito, v_general, v_registros
+    INTO v_total, v_efectivo, v_yape, v_transferencia, v_credito, v_general, v_registros
     FROM dias;
 
     RETURN json_build_object(
@@ -90,6 +93,7 @@ BEGIN
         'resumen', json_build_object(
             'total_efectivo', v_efectivo,
             'total_yape', v_yape,
+            'total_transferencia', v_transferencia,
             'total_credito', v_credito,
             'total_general', v_general,
             'dias', v_total

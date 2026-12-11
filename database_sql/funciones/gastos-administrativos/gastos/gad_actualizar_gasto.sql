@@ -94,9 +94,9 @@ BEGIN
         );
     END IF;
 
-    IF p_medio_pago IS NOT NULL AND p_medio_pago NOT IN (1, 2, 3) THEN
+    IF p_medio_pago IS NOT NULL AND p_medio_pago NOT IN (1, 2, 5) THEN
         RETURN json_build_object(
-            'error', 'El medio de pago debe ser efectivo, Yape o tarjeta/transferencia',
+            'error', 'El medio de pago debe ser efectivo, Yape o transferencia',
             'registro', NULL
         );
     END IF;

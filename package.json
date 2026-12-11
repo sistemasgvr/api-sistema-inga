@@ -17,6 +17,7 @@
     "test": "jest",
     "test:pedidos:sql": "node test/inventario/inventario.integration.cjs",
     "test:compras:sql": "node test/gastos-diarios/migracion-compras.integration.cjs && node test/gastos-diarios/compras.integration.cjs",
+    "test:bancos:sql": "node test/cuentas-bancarias/cuentas-bancarias.integration.cjs",
     "test:turno-correccion:sql": "node test/caja/turno-correccion.integration.cjs",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",

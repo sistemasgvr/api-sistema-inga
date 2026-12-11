@@ -28,7 +28,7 @@ DECLARE
     v_monto_total NUMERIC(12,2);
     v_efectivo NUMERIC(12,2);
     v_yape NUMERIC(12,2);
-    v_tarjeta NUMERIC(12,2);
+    v_transferencia NUMERIC(12,2);
     v_cant_pagados BIGINT;
     v_cant_pendientes BIGINT;
     v_estimado_pendiente NUMERIC(12,2);
@@ -42,9 +42,9 @@ BEGIN
         COALESCE(SUM(p.monto), 0),
         COALESCE(SUM(p.monto) FILTER (WHERE p.medio_pago = 1), 0),
         COALESCE(SUM(p.monto) FILTER (WHERE p.medio_pago = 2), 0),
-        COALESCE(SUM(p.monto) FILTER (WHERE p.medio_pago = 3), 0),
+        COALESCE(SUM(p.monto) FILTER (WHERE p.medio_pago = 5), 0),
         COUNT(DISTINCT p.id_trabajador)
-    INTO v_monto_total, v_efectivo, v_yape, v_tarjeta, v_cant_pagados
+    INTO v_monto_total, v_efectivo, v_yape, v_transferencia, v_cant_pagados
     FROM pla_pago p
     WHERE p.estado = 1
       AND p.anio = v_anio AND p.mes = v_mes
@@ -110,7 +110,7 @@ BEGIN
             'monto_total', v_monto_total,
             'efectivo', v_efectivo,
             'yape', v_yape,
-            'tarjeta', v_tarjeta,
+            'transferencia', v_transferencia,
             'cantidad_pagados', v_cant_pagados,
             'cantidad_pendientes', v_cant_pendientes,
             -- Estimado según el sueldo referencial, no un monto exigible.

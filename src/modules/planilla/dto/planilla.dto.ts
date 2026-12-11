@@ -28,7 +28,7 @@ export type TrabajadorEstadoFiltro = 'todos' | 'activos' | 'inactivos';
 export const MEDIO_PAGO_PLANILLA = {
   EFECTIVO: 1,
   YAPE: 2,
-  TARJETA: 3,
+  TRANSFERENCIA: 5,
 } as const;
 
 /* ------------------------------ Trabajadores ------------------------------ */
@@ -216,13 +216,13 @@ export class FiltroPagosDto extends FiltroPaginacionDto {
   quincena?: number;
 
   @ApiPropertyOptional({
-    enum: [1, 2, 3],
+    enum: [1, 2, 5],
     description: '1 efectivo, 2 yape, 3 tarjeta',
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @IsIn([1, 2, 3])
+  @IsIn([1, 2, 5])
   medio_pago?: number;
 
   @ApiPropertyOptional({ example: '2026-09-01' })
@@ -258,15 +258,15 @@ export class CreatePagoDto extends AuditoriaDto {
   fecha_pago?: string;
 
   @ApiPropertyOptional({
-    enum: [1, 2, 3],
+    enum: [1, 2, 5],
     default: 1,
     description:
-      '1 efectivo (exige turno abierto), 2 yape, 3 tarjeta/transferencia',
+      '1 efectivo (exige turno abierto), 2 yape, 5 transferencia',
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @IsIn([1, 2, 3])
+  @IsIn([1, 2, 5])
   medio_pago?: number;
 
   @ApiPropertyOptional({

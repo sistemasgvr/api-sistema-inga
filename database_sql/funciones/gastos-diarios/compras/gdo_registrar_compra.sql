@@ -2,7 +2,7 @@
 -- Reemplaza a gdo_abrir_dia + gdo_agregar_linea.
 --
 --   p_cabecera = { fecha_compra, tipo_comprobante (1 boleta, 2 factura, 3 sin comprobante),
---                  serie?, numero?, id_proveedor?, forma_pago (1 efectivo, 2 Yape, 3 crédito),
+--                  serie?, numero?, id_proveedor?, forma_pago (1 efectivo, 2 Yape, 3 crédito, 5 transferencia),
 --                  id_turno?, observacion? }
 --   p_items    = [{ id_insumo? | id_producto?, id_almacen?, id_unidad_medida?,
 --                   cantidad, importe, observacion? }]
@@ -120,8 +120,8 @@ BEGIN
         v_forma := NULL;
     END;
 
-    IF v_forma IS NULL OR v_forma NOT IN (1, 2, 3) THEN
-        RETURN json_build_object('error', 'La forma de pago debe ser efectivo, Yape o crédito', 'registro', NULL);
+    IF v_forma IS NULL OR v_forma NOT IN (1, 2, 3, 5) THEN
+        RETURN json_build_object('error', 'La forma de pago debe ser efectivo, Yape, transferencia o crédito', 'registro', NULL);
     END IF;
 
     -- 3. Proveedor: opcional, obligatorio a crédito; activo y de la empresa de la sucursal.
@@ -329,7 +329,7 @@ BEGIN
     END LOOP;
 
     -- 6. Turno: el elegido si es candidato; si no, el preseleccionado. Crédito no usa turno.
-    IF v_forma IN (1, 2) THEN
+    IF v_forma IN (1, 2, 5) THEN
         v_candidatos := (gdo_turnos_candidatos(v_fecha, p_id_sucursal, p_id_usuario_auditoria)::JSONB) -> 'registros';
 
         BEGIN

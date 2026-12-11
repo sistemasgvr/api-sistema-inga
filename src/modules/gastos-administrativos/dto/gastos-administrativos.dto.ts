@@ -25,7 +25,7 @@ export const TIPO_GASTO = { FIJO: 1, VARIABLE: 2 } as const;
 export const MEDIO_PAGO_GASTO = {
   EFECTIVO: 1,
   YAPE: 2,
-  TARJETA: 3,
+  TRANSFERENCIA: 5,
 } as const;
 
 /* ------------------------------- Categorías ------------------------------- */
@@ -133,11 +133,11 @@ export class FiltroGastosDto extends FiltroPaginacionDto {
   @Max(12)
   mes?: number;
 
-  @ApiPropertyOptional({ enum: [1, 2, 3] })
+  @ApiPropertyOptional({ enum: [1, 2, 5] })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @IsIn([1, 2, 3])
+  @IsIn([1, 2, 5])
   medio_pago?: number;
 
   @ApiPropertyOptional({ example: '2026-09-01' })
@@ -190,15 +190,15 @@ export class CreateGastoDto extends AuditoriaDto {
   fecha_gasto?: string;
 
   @ApiPropertyOptional({
-    enum: [1, 2, 3],
+    enum: [1, 2, 5],
     default: 1,
     description:
-      '1 efectivo (exige turno abierto), 2 yape, 3 tarjeta/transferencia',
+      '1 efectivo (exige turno abierto), 2 yape, 5 transferencia',
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @IsIn([1, 2, 3])
+  @IsIn([1, 2, 5])
   medio_pago?: number;
 
   @ApiPropertyOptional({
@@ -258,11 +258,11 @@ export class UpdateGastoDto extends AuditoriaDto {
   @IsDateString()
   fecha_gasto?: string;
 
-  @ApiPropertyOptional({ enum: [1, 2, 3] })
+  @ApiPropertyOptional({ enum: [1, 2, 5] })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @IsIn([1, 2, 3])
+  @IsIn([1, 2, 5])
   medio_pago?: number;
 
   @ApiPropertyOptional()

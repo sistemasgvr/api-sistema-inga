@@ -63,7 +63,7 @@ AS $function$
     WHERE pp.id_turno = p_id_turno AND pp.estado = 1
 
     UNION ALL
-    -- Compras del día pagadas al contado (forma_pago 1 efectivo, 2 Yape: mismos
+    -- Compras del día pagadas al contado (forma_pago 1 efectivo, 2 Yape, 5 transferencia: mismos
     -- códigos que MEDIO_PAGO). Un egreso por compra (comprobante), con el turno,
     -- la forma de pago y el total de la cabecera.
     SELECT 'COMPRA_DIA', 'Compra del día', d.id, 2::SMALLINT, d.forma_pago, d.total_general,
@@ -80,5 +80,5 @@ AS $function$
     LEFT JOIN cli_persona p ON p.id = d.id_proveedor
     LEFT JOIN auth_usuario_datos u ON u.id = d.id_usuario_creacion
     WHERE d.id_turno = p_id_turno AND d.estado = 1
-      AND d.forma_pago IN (1, 2);
+      AND d.forma_pago IN (1, 2, 5);
 $function$;

@@ -26,6 +26,7 @@ BEGIN
         json_build_object(
             'total_efectivo', COALESCE(SUM(g.total_general) FILTER (WHERE g.forma_pago = 1), 0),
             'total_yape', COALESCE(SUM(g.total_general) FILTER (WHERE g.forma_pago = 2), 0),
+            'total_transferencia', COALESCE(SUM(g.total_general) FILTER (WHERE g.forma_pago = 5), 0),
             'total_credito', COALESCE(SUM(g.total_general) FILTER (WHERE g.forma_pago = 3), 0),
             'total_general', COALESCE(SUM(g.total_general), 0),
             'cantidad_compras', COUNT(*)

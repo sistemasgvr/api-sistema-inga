@@ -34,7 +34,7 @@ DECLARE
     v_variables NUMERIC(12,2);
     v_efectivo NUMERIC(12,2);
     v_yape NUMERIC(12,2);
-    v_tarjeta NUMERIC(12,2);
+    v_transferencia NUMERIC(12,2);
     v_cantidad BIGINT;
     v_total_prev NUMERIC(12,2);
     v_por_categoria JSON;
@@ -55,9 +55,9 @@ BEGIN
         COALESCE(SUM(g.monto) FILTER (WHERE c.tipo_gasto = 2), 0),
         COALESCE(SUM(g.monto) FILTER (WHERE g.medio_pago = 1), 0),
         COALESCE(SUM(g.monto) FILTER (WHERE g.medio_pago = 2), 0),
-        COALESCE(SUM(g.monto) FILTER (WHERE g.medio_pago = 3), 0),
+        COALESCE(SUM(g.monto) FILTER (WHERE g.medio_pago = 5), 0),
         COUNT(*)
-    INTO v_total, v_fijos, v_variables, v_efectivo, v_yape, v_tarjeta, v_cantidad
+    INTO v_total, v_fijos, v_variables, v_efectivo, v_yape, v_transferencia, v_cantidad
     FROM gad_gasto g
     INNER JOIN gad_categoria c ON g.id_categoria = c.id
     WHERE g.estado = 1 AND g.anio = v_anio AND g.mes = v_mes
@@ -107,7 +107,7 @@ BEGIN
             'variables', v_variables,
             'efectivo', v_efectivo,
             'yape', v_yape,
-            'tarjeta', v_tarjeta,
+            'transferencia', v_transferencia,
             'cantidad', v_cantidad,
             'total_mes_anterior', v_total_prev,
             -- NULL si el mes anterior no tuvo gastos: un 0% sería engañoso.

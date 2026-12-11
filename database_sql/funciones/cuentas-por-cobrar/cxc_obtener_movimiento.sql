@@ -42,7 +42,7 @@ BEGIN
             CASE m.medio_pago
                 WHEN 1 THEN 'Efectivo'
                 WHEN 2 THEN 'Yape'
-                WHEN 3 THEN 'Tarjeta / transferencia'
+                WHEN 5 THEN 'Transferencia'
             END AS medio_pago_nombre,
             m.id_turno,
             m.observacion,

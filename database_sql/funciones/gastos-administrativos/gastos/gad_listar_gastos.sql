@@ -63,7 +63,7 @@ DECLARE
     v_variables NUMERIC(12,2);
     v_efectivo NUMERIC(12,2);
     v_yape NUMERIC(12,2);
-    v_tarjeta NUMERIC(12,2);
+    v_transferencia NUMERIC(12,2);
 BEGIN
     SET TIME ZONE 'America/Lima';
 
@@ -74,8 +74,8 @@ BEGIN
         COALESCE(SUM(g.monto) FILTER (WHERE c.tipo_gasto = 2), 0),
         COALESCE(SUM(g.monto) FILTER (WHERE g.medio_pago = 1), 0),
         COALESCE(SUM(g.monto) FILTER (WHERE g.medio_pago = 2), 0),
-        COALESCE(SUM(g.monto) FILTER (WHERE g.medio_pago = 3), 0)
-    INTO v_total, v_monto_total, v_fijos, v_variables, v_efectivo, v_yape, v_tarjeta
+        COALESCE(SUM(g.monto) FILTER (WHERE g.medio_pago = 5), 0)
+    INTO v_total, v_monto_total, v_fijos, v_variables, v_efectivo, v_yape, v_transferencia
     FROM gad_gasto g
     INNER JOIN gad_categoria c ON g.id_categoria = c.id
     WHERE g.estado = 1
@@ -160,7 +160,7 @@ BEGIN
             'variables', v_variables,
             'efectivo', v_efectivo,
             'yape', v_yape,
-            'tarjeta', v_tarjeta,
+            'transferencia', v_transferencia,
             'cantidad', v_total
         )
     );

@@ -162,6 +162,11 @@ export const PermisoBanderas = {
   CXC_REGISTRAR_ABONO: 'cxc.abono',
   CXC_AJUSTAR: 'cxc.ajustar',
 
+  // Cuentas bancarias: `bancos.mover` es el abono o retiro manual.
+  BANCOS_LISTAR: 'bancos.listar',
+  BANCOS_ADMINISTRAR: 'bancos.administrar',
+  BANCOS_MOVER: 'bancos.mover',
+
   // Gastos diarios operativos (M14).
   //
   // `gdo.registrar` cubre también crear un insumo, porque el alcance pide que

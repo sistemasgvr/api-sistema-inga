@@ -78,6 +78,12 @@ describe('Validación de solicitudes de compras por comprobante', () => {
     ).rejects.toThrow();
   });
 
+  it('acepta una compra pagada por transferencia', async () => {
+    await expect(
+      parse(RegistrarCompraDto, compra({ forma_pago: 5 })),
+    ).resolves.toMatchObject({ forma_pago: 5 });
+  });
+
   it('rechaza tipo_comprobante 4 y forma_pago 4', async () => {
     await expect(
       parse(RegistrarCompraDto, compra({ tipo_comprobante: 4 })),

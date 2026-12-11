@@ -21,6 +21,7 @@ AS $function$
             to_char(g.fecha_gasto, 'YYYY-MM-DD') AS fecha,
             COALESCE(SUM(g.total_general) FILTER (WHERE g.forma_pago = 1), 0)::FLOAT8 AS efectivo,
             COALESCE(SUM(g.total_general) FILTER (WHERE g.forma_pago = 2), 0)::FLOAT8 AS yape,
+            COALESCE(SUM(g.total_general) FILTER (WHERE g.forma_pago = 5), 0)::FLOAT8 AS transferencia,
             COALESCE(SUM(g.total_general) FILTER (WHERE g.forma_pago = 3), 0)::FLOAT8 AS credito,
             SUM(g.total_general)::FLOAT8 AS total
         FROM gdo_gasto_dia g

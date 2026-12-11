@@ -33,6 +33,7 @@ export const FORMA_PAGO = {
   EFECTIVO: 1,
   YAPE: 2,
   CREDITO: 3,
+  TRANSFERENCIA: 5,
 } as const;
 
 /** Tipo de comprobante de la compra (gdo_gasto_dia.tipo_comprobante). */

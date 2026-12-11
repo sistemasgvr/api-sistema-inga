@@ -31,6 +31,7 @@ import { TurnosModule } from './modules/turnos/turnos.module';
 import { PlanillaModule } from './modules/planilla/planilla.module';
 import { GastosAdministrativosModule } from './modules/gastos-administrativos/gastos-administrativos.module';
 import { CuentasPorCobrarModule } from './modules/cuentas-por-cobrar/cuentas-por-cobrar.module';
+import { CuentasBancariasModule } from './modules/cuentas-bancarias/cuentas-bancarias.module';
 import { CuentasPorPagarModule } from './modules/cuentas-por-pagar/cuentas-por-pagar.module';
 import { GastosDiariosModule } from './modules/gastos-diarios/gastos-diarios.module';
 import { VentasModule } from './modules/ventas/ventas.module';
@@ -76,6 +77,7 @@ import { SunatModule } from './modules/sunat/sunat.module';
     // M16 - Gastos administrativos.
     GastosAdministrativosModule,
     // M15 - Cuentas por pagar a proveedores.
+    CuentasBancariasModule,
     CuentasPorPagarModule,
     CuentasPorCobrarModule,
     // M14 - Gastos diarios operativos.
